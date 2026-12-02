@@ -7,7 +7,8 @@ from app.text_norm import fold, is_number_only, normalize, parse_amount, parse_a
 # Confirm-stage matching runs on diacritic-preserving text: without diacritics
 # "đúng" (yes), "đừng" (don't) and "dừng" (stop) all collapse to "dung".
 _CANCEL = (
-    'hủy', 'huỷ', 'không', 'chưa đúng', 'sai', 'thôi', 'bỏ qua', 'quay lại', 'sửa lại',
+    # 'chưa' anywhere means "not yet" (chưa được) or a question tail (ok chưa?): never a confirm.
+    'hủy', 'huỷ', 'không', 'chưa', 'chưa đúng', 'sai', 'thôi', 'bỏ qua', 'quay lại', 'sửa lại',
     'đừng', 'dừng', 'khoan', 'chờ đã', 'đợi đã', 'chờ chút', 'đợi chút', 'chờ', 'đợi',
 )
 _CONFIRM = (
@@ -15,7 +16,7 @@ _CONFIRM = (
     'được rồi', 'được', 'ừ', 'ừm', 'uk', 'vâng', 'dạ vâng',
 )
 # Typed input without diacritics: only unambiguous phrases (bare "dung" is never a confirm).
-_CANCEL_ASCII = ('huy', 'khong', 'chua dung', 'sai', 'thoi', 'bo qua', 'quay lai', 'sua lai', 'khoan', 'cho da', 'doi da')
+_CANCEL_ASCII = ('huy', 'khong', 'chua', 'chua dung', 'sai', 'thoi', 'bo qua', 'quay lai', 'sua lai', 'khoan', 'cho da', 'doi da')
 _CONFIRM_ASCII = ('dung roi', 'xac nhan', 'dong y', 'ok', 'oke', 'chuyen di', 'chuyen luon', 'duoc roi', 'uk', 'vang')
 _TOPUP_DENOMINATIONS = {10_000, 20_000, 30_000, 50_000, 100_000, 200_000, 300_000, 500_000}
 _TOPUP_DEFAULT = 100_000
@@ -27,15 +28,12 @@ def _has_phrase(text: str, phrases: tuple[str, ...]) -> bool:
 
 def _confirm_stage(raw: str) -> str | None:
     text = fold(raw)
-    if _has_phrase(text, _CANCEL):
+    ascii_text = text.isascii()
+    # Every cancel check (diacritic and ASCII) runs before any confirm check.
+    if _has_phrase(text, _CANCEL) or (ascii_text and _has_phrase(text, _CANCEL_ASCII)):
         return 'cancel'
-    if _has_phrase(text, _CONFIRM):
+    if _has_phrase(text, _CONFIRM) or (ascii_text and _has_phrase(text, _CONFIRM_ASCII)):
         return 'confirm'
-    if text.isascii():
-        if _has_phrase(text, _CANCEL_ASCII):
-            return 'cancel'
-        if _has_phrase(text, _CONFIRM_ASCII):
-            return 'confirm'
     return None
 
 

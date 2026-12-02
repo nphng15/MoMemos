@@ -129,3 +129,8 @@ def test_bill_amount_always_from_bill(text, intent, bill):
 def test_topup_amount_requires_unit_and_denomination(text, expected):
     res = r(text)
     assert (res.intent, res.amount) == ("topup", expected)
+
+@pytest.mark.parametrize("text", ["chưa được", "chưa", "ok chưa", "được chưa", "xong chưa", "chua duoc", "ok chua"])
+def test_chua_is_never_confirm(text):
+    # "chưa được" = not OK yet; "ok chưa" = a question. Both must cancel, never confirm.
+    assert r(text, stage="confirm").intent == "cancel"
