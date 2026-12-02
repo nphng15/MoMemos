@@ -1,11 +1,13 @@
 import pytest
 from fastapi.testclient import TestClient
+from app.config import Settings, get_settings
 from app.main import app, get_gemini
 
 
 @pytest.fixture
 def client():
     app.dependency_overrides[get_gemini] = lambda: None
+    app.dependency_overrides[get_settings] = lambda: Settings()
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
@@ -17,7 +19,17 @@ def test_intent_endpoint_rules(client):
 
 
 def test_health(client):
-    assert client.get('/api/health').json() == {'status': 'ok', 'asr_ready': False}
+    assert client.get('/api/health').json() == {'status': 'ok', 'asr_ready': False, 'gemini_configured': False}
+
+
+def test_health_reports_gemini_configured(client):
+    app.dependency_overrides[get_settings] = lambda: Settings(gemini_api_key='test-placeholder')
+    assert client.get('/api/health').json()['gemini_configured'] is True
+
+
+def test_cors_allows_127_origin(client):
+    r = client.options('/api/intent', headers={'Origin': 'http://127.0.0.1:5173', 'Access-Control-Request-Method': 'POST'})
+    assert r.headers.get('access-control-allow-origin') == 'http://127.0.0.1:5173'
 
 
 def test_mock_data(client):

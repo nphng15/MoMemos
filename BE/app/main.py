@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.mock_data import BILLS, CONTACTS, USER
 from app.nlu import understand
 from app.nlu_gemini import GeminiNLU
@@ -20,7 +20,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title='MoMo Trợ Lý Tối Giản', lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=['http://localhost:5173'],
+    allow_origins=['http://localhost:5173', 'http://127.0.0.1:5173'],
     allow_methods=['*'],
     allow_headers=['*'],
 )
@@ -41,8 +41,12 @@ async def intent(req: IntentRequest, gemini: GeminiNLU | None = Depends(get_gemi
 
 
 @app.get('/api/health')
-def health(request: Request) -> dict:
-    return {'status': 'ok', 'asr_ready': bool(getattr(request.app.state, 'asr_ready', False))}
+def health(request: Request, settings: Settings = Depends(get_settings)) -> dict:
+    return {
+        'status': 'ok',
+        'asr_ready': bool(getattr(request.app.state, 'asr_ready', False)),
+        'gemini_configured': bool(settings.gemini_api_key),
+    }
 
 
 @app.get('/api/mock-data')

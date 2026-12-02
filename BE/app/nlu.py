@@ -10,6 +10,7 @@ from app.schemas import IntentRequest, IntentResult
 logger = logging.getLogger(__name__)
 
 CHECK_REPLY = 'Bác vui lòng kiểm tra thông tin ạ.'
+CONFIRM_UNCLEAR_REPLY = 'Bác nói "Đúng rồi" để chuyển, hoặc nói "Hủy" để dừng lại nhé.'
 UNKNOWN_REPLY = 'Bác thử nói hoặc gõ ngắn gọn như: "Chuyển cho con trai Kiên 500 ngàn", "Đóng tiền điện" hoặc "Nạp điện thoại 100 ngàn".'
 DEFAULT_AMOUNTS = {**{b['type']: b['amount'] for b in BILLS}, 'topup': 100_000}
 
@@ -32,14 +33,21 @@ def sanitize(res: IntentResult, req: IntentRequest) -> IntentResult:
     res = res.model_copy()
     if req.stage == 'home' and res.intent in ('confirm', 'cancel'):
         return IntentResult(intent='unknown', reply=UNKNOWN_REPLY, source=res.source)
+    if req.stage == 'confirm' and res.intent == 'confirm':
+        # Safety net: a transaction is only confirmed when the rules agree it is a clear "yes".
+        rules = parse_rules(req)
+        if rules.intent == 'cancel':
+            return rules.model_copy(update={'source': res.source})
+        if rules.intent != 'confirm':
+            return IntentResult(intent='unknown', reply=CONFIRM_UNCLEAR_REPLY, source=res.source)
     if res.recipient_id is not None and res.recipient_id not in contact_ids():
         res.recipient_id = None
     if res.amount is not None and res.amount <= 0:
         res.amount = None
     if res.intent == 'transfer':
         res.missing = [name for name, value in (('recipient', res.recipient_id), ('amount', res.amount)) if value is None]
-        if not res.reply.strip():
-            res.reply = _transfer_reply(res.recipient_id, res.amount)
+        # Always rebuild: a Gemini reply may describe a recipient/amount that sanitize just removed.
+        res.reply = _transfer_reply(res.recipient_id, res.amount)
         return res
     res.recipient_id = None
     res.missing = []

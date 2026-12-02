@@ -13,6 +13,7 @@ CASES = [
     (IntentRequest(text='chuyển cho thằng út hai trăm năm mươi nghìn'), {'intent': 'transfer', 'recipient_id': 'contact-ut', 'amount': 250_000}),
     (IntentRequest(text='đóng tiền nước nhà mình'), {'intent': 'water_bill'}),
     (IntentRequest(text='không phải đâu', stage='confirm'), {'intent': 'cancel'}),
+    (IntentRequest(text='đừng chuyển', stage='confirm'), {'intent': 'cancel'}),
     (IntentRequest(text='ừ đúng rồi chuyển đi', stage='confirm'), {'intent': 'confirm'}),
 ]
 

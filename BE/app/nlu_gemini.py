@@ -47,8 +47,10 @@ Các intent:
 
 Quy tắc stage:
 - stage = "home": người dùng đang ở màn hình chính, không được trả confirm hoặc cancel.
-- stage = "confirm": người dùng đang xem màn hình xác nhận giao dịch. Các câu đồng ý ("ừ", "đúng rồi", "chuyển đi", "xác nhận", "được rồi", "ok", "vâng") là confirm.
-  Các câu phủ định như "không", "không đúng", "không phải", "sai rồi", "thôi", "hủy", "bỏ qua", "chưa đúng" là cancel.
+- stage = "confirm": người dùng đang xem màn hình xác nhận giao dịch. Chỉ trả confirm khi người dùng đồng ý rõ ràng, không kèm bất kỳ ý phủ định hay do dự nào ("ừ", "đúng rồi", "chuyển đi", "xác nhận", "được rồi", "ok", "vâng").
+  Các câu phủ định hoặc do dự là cancel: "không", "không đúng", "không phải", "sai rồi", "thôi", "hủy", "bỏ qua", "chưa đúng", "chưa", "đừng", "đừng chuyển", "dừng lại", "khoan", "khoan đã", "chờ đã", "đợi đã", "để sau".
+  Phủ định luôn thắng: câu có cả từ đồng ý lẫn từ phủ định/do dự (ví dụ "đừng chuyển", "khoan chuyển đi đã") là cancel.
+  Câu không rõ là đồng ý hay từ chối thì trả unknown. Không bao giờ đoán là confirm.
 - Nếu có "pending" (thông tin chuyển tiền đang dở) mà người dùng bổ sung người nhận hoặc số tiền, trả transfer và giữ phần pending còn lại.
 
 Quy tắc số tiền: đổi lời nói thành số nguyên VND.

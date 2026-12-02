@@ -59,3 +59,32 @@ def test_valid_gemini_result_is_kept():
             return IntentResult(intent='transfer', recipient_id='contact-ut', amount=250_000, missing=['amount'], reply='Bác vui lòng kiểm tra thông tin ạ.', source='gemini')
     result = asyncio.run(understand(IntentRequest(text='chuyển cho út'), Good()))
     assert (result.source, result.recipient_id, result.amount, result.missing) == ('gemini', 'contact-ut', 250_000, [])
+
+class ConfirmGemini:
+    async def parse(self, req):
+        return IntentResult(intent='confirm', reply='Bác đã xác nhận ạ.', source='gemini')
+
+
+def test_confirm_stage_negation_overrides_gemini_confirm():
+    result = asyncio.run(understand(IntentRequest(text='đừng chuyển', stage='confirm'), ConfirmGemini()))
+    assert result.intent != 'confirm'
+
+
+def test_confirm_stage_unclear_gemini_confirm_becomes_unknown():
+    result = asyncio.run(understand(IntentRequest(text='để tôi xem lại cái đã', stage='confirm'), ConfirmGemini()))
+    assert result.intent in ('unknown', 'cancel')
+    if result.intent == 'unknown':
+        assert 'Đúng rồi' in result.reply and 'Hủy' in result.reply
+
+
+def test_confirm_stage_clear_confirm_is_kept():
+    result = asyncio.run(understand(IntentRequest(text='ừ đúng rồi chuyển đi', stage='confirm'), ConfirmGemini()))
+    assert result.intent == 'confirm' and result.source == 'gemini'
+
+
+def test_transfer_reply_regenerated_after_sanitize():
+    class Ghost:
+        async def parse(self, req):
+            return IntentResult(intent='transfer', recipient_id='contact-ghost', amount=250_000, reply='Bác vui lòng kiểm tra thông tin ạ.', source='gemini')
+    result = asyncio.run(understand(IntentRequest(text='chuyển cho ai đó'), Ghost()))
+    assert result.missing == ['recipient'] and 'cho ai' in result.reply
