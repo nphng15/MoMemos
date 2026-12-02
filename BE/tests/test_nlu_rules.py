@@ -59,5 +59,73 @@ def test_unknown():
 
 
 def test_spoken_single_digit_shorthand():
+    # Unit-less spoken number words count only when the whole utterance is a number
+    # (answering "bao nhiêu tiền?" with a pending recipient).
     assert parse_amount("một") == 1000
-    assert r("chuyển cho bà xã một").amount == 1000
+    assert r("một", pending=Pending(recipient_id="contact-lan")).amount == 1000
+    res = r("chuyển cho bà xã một")
+    assert res.amount is None and res.missing == ["amount"]
+
+
+# --- Fix round 1 regressions ---
+
+@pytest.mark.parametrize("text", [
+    "đừng chuyển", "dừng lại", "đừng", "khoan đã", "chờ đã", "đợi đã", "khoan", "hủy", "huỷ",
+    "hủy", "huỷ",  # NFD forms of hủy / huỷ
+])
+def test_stop_words_cancel_in_confirm(text):
+    assert r(text, stage="confirm").intent == "cancel"
+
+
+@pytest.mark.parametrize("text", ["đúng", "ừ", "vâng", "ok", "được", "chuyển luôn"])
+def test_confirm_short_forms(text):
+    assert r(text, stage="confirm").intent == "confirm"
+
+
+def test_confirm_needs_word_boundary():
+    # "dung" inside another word must not confirm; falls through to home handling.
+    assert r("dũng cảm lên", stage="confirm").intent != "confirm"
+
+
+@pytest.mark.parametrize("text,recipient", [
+    ("chuyển từ tài khoản cho kiên", "contact-kien"),
+    ("năm nay chuyển cho kiên", "contact-kien"),
+    ("chuyển cho bà lan", "contact-lan"),
+])
+def test_number_words_in_sentence_are_not_amount(text, recipient):
+    res = r(text)
+    assert (res.intent, res.recipient_id, res.amount, res.missing) == ("transfer", recipient, None, ["amount"])
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("chuyển từ tài khoản", None), ("năm nay", None), ("bà lan", None),
+    ("hai mươi tư nghìn", 24_000), ("năm nay chuyển hai trăm nghìn", 200_000),
+    ("1.500.000", 1_500_000), ("2.000.000 đồng", 2_000_000), ("1,500,000", 1_500_000),
+    ("một triệu năm trăm", 1_500_000), ("một triệu hai trăm", 1_200_000),
+    ("một triệu năm trăm nghìn", 1_500_000),
+])
+def test_parse_amount_round1(text, expected):
+    assert parse_amount(text) == expected
+
+
+@pytest.mark.parametrize("text,intent,bill", [
+    ("đóng tiền điện tháng mười hai", "electric_bill", 685_000),
+    ("đóng tiền điện tháng 12", "electric_bill", 685_000),
+    ("đóng tiền điện năm trăm nghìn", "electric_bill", 685_000),
+    ("trả tiền nước tháng 12", "water_bill", 142_000),
+])
+def test_bill_amount_always_from_bill(text, intent, bill):
+    res = r(text)
+    assert (res.intent, res.amount) == (intent, bill)
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("nạp điện thoại cho số 0912345678", 100_000),
+    ("nạp điện thoại năm mươi nghìn", 50_000),
+    ("nạp điện thoại 200k", 200_000),
+    ("nạp điện thoại 12", 100_000),
+    ("nạp điện thoại bảy nghìn", 100_000),
+])
+def test_topup_amount_requires_unit_and_denomination(text, expected):
+    res = r(text)
+    assert (res.intent, res.amount) == ("topup", expected)
