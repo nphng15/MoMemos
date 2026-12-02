@@ -41,7 +41,7 @@ import {
 import { buildConfirmationSpeech, buildInsufficientBalanceSpeech } from './utils/speech';
 
 const DEFAULT_VOICE_STATUS =
-  'Bấm giữ nút hồng và nói: "Chuyển cho con trai Kiên 500 ngàn"';
+  'Bấm nút hồng rồi nói: "Chuyển cho con trai Kiên 500 ngàn". Nói xong bấm lần nữa.';
 
 const CANCELLED_MESSAGE = 'Đã huỷ. Bác cần gì thêm cứ nói nhé.';
 const HOME_CONFIRM_HINT =
@@ -88,12 +88,14 @@ export function App() {
   const requestIdRef = useRef(0);
   // Thông tin còn dở từ lượt trước (ví dụ đã biết người nhận, chưa biết số tiền).
   const pendingRef = useRef<PendingSlots | null>(null);
-  // Đang hỏi lại /api/health lúc bấm micro; nhả tay trong lúc đó thì không ghi âm nữa.
+  // Đang hỏi lại /api/health lúc bấm micro; bấm dừng trong lúc đó thì không ghi âm nữa.
   const micCheckRef = useRef<{ stopped: boolean } | null>(null);
   const asrUnavailableAtRef = useRef(0);
+  const [checkingMic, setCheckingMic] = useState(false);
 
   const {
     isListening,
+    isStarting: speechStarting,
     interimTranscript,
     speechError,
     speechRecognitionSupported,
@@ -313,6 +315,9 @@ export function App() {
 
   const isBusy = recorder.isProcessing || isUnderstanding;
   const micListening = asrReady ? recorder.isRecording : isListening;
+  // Đang bật micro (hỏi lại health / xin quyền micro): bấm lúc này là dừng.
+  const micStarting = checkingMic || (asrReady ? recorder.isStarting : speechStarting);
+  const micActive = micListening || micStarting;
 
   const startMic = async () => {
     if (isBusy || micCheckRef.current) return;
@@ -323,13 +328,15 @@ export function App() {
       // Trang có thể mở trước khi BE tải xong model: hỏi lại /api/health (≤ 1,5 s).
       const check = { stopped: false };
       micCheckRef.current = check;
+      setCheckingMic(true);
       useServer = await shouldUseServerAsr(
         false,
         checkHealth,
         Date.now() - asrUnavailableAtRef.current < ASR_RECHECK_COOLDOWN_MS
       );
       micCheckRef.current = null;
-      if (check.stopped) return; // bác đã nhả nút/bấm dừng trong lúc chờ
+      setCheckingMic(false);
+      if (check.stopped) return; // bác đã bấm dừng trong lúc chờ
       if (useServer) setAsrReady(true);
     }
     if (useServer) {
@@ -418,6 +425,7 @@ export function App() {
 
           <MicButton
             isListening={micListening}
+            isStarting={micStarting}
             isProcessing={isBusy}
             speechRecognitionSupported={asrReady || speechRecognitionSupported}
             statusMessage={activeStatusMessage}
@@ -438,7 +446,7 @@ export function App() {
           intent={activeIntent}
           completedRecord={completedRecord}
           insufficientBalance={activeIntent.amount > balance}
-          isListeningConfirm={micListening}
+          isListeningConfirm={micActive}
           isProcessing={isBusy}
           onConfirm={() => {
             invalidatePendingRequests();
@@ -448,7 +456,7 @@ export function App() {
           onReset={handleResetToHome}
           onReplayVoice={() => speak(buildConfirmationSpeech(activeIntent, balance))}
           onToggleVoiceConfirm={() => {
-            if (micListening) {
+            if (micActive) {
               stopMic();
             } else {
               void startMic();

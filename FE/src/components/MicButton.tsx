@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import { DEMO_VOICE_PHRASES } from '../data/mockData';
 
 interface MicButtonProps {
@@ -10,6 +9,8 @@ interface MicButtonProps {
   onStopListening: () => void;
   onSimulatePhrase: (phrase: string) => void;
   isProcessing?: boolean;
+  /** Micro đang khởi động (chưa ghi âm thật). Bấm lúc này = dừng. */
+  isStarting?: boolean;
 }
 
 export function MicButton({
@@ -21,43 +22,22 @@ export function MicButton({
   onStopListening,
   onSimulatePhrase,
   isProcessing = false,
+  isStarting = false,
 }: MicButtonProps) {
-  const holdActiveRef = useRef(false);
-  const holdStartedAtRef = useRef(0);
-  // Sau pointerup, trình duyệt bắn thêm click; bỏ qua click đó để không bật lại Micro.
-  const suppressClickUntilRef = useRef(0);
-
-  const handlePointerDown = () => {
-    if (isListening || isProcessing) return;
-    holdActiveRef.current = true;
-    holdStartedAtRef.current = Date.now();
-    onStartListening();
-  };
-
-  const handlePointerUp = () => {
-    if (!holdActiveRef.current) return;
-    holdActiveRef.current = false;
-    suppressClickUntilRef.current = Date.now() + 600;
-    const heldMs = Date.now() - holdStartedAtRef.current;
-    // Giữ lâu = "giữ để nói": nhả tay là dừng, kể cả khi micro còn đang khởi động
-    // (isListening chưa kịp thành true). Chạm nhanh = bật, chạm lần nữa để dừng.
-    if (heldMs > 450) {
-      onStopListening();
-    }
-  };
+  // Nút bật/tắt: bấm một lần để bật, bấm lần nữa để dừng.
+  // Micro còn đang khởi động (xin quyền, hỏi lại máy chủ) cũng tính là đang bật.
+  const isActive = isListening || isStarting;
 
   const handleClick = () => {
     if (isProcessing) return;
-    if (Date.now() < suppressClickUntilRef.current) {
-      suppressClickUntilRef.current = 0;
-      return;
-    }
-    if (isListening) {
+    if (isActive) {
       onStopListening();
     } else {
       onStartListening();
     }
   };
+
+  const buttonLabel = isProcessing ? 'Đang xử lý...' : isActive ? 'Bấm để dừng' : 'Bấm để nói';
 
   return (
     <section
@@ -81,15 +61,13 @@ export function MicButton({
 
       <button
         type="button"
-        onPointerDown={handlePointerDown}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
         onClick={handleClick}
-        aria-pressed={isListening}
+        aria-pressed={isActive}
+        aria-label={buttonLabel}
         disabled={isProcessing}
         aria-busy={isProcessing}
         className={`w-full min-h-[72px] py-2.5 px-4 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary active:scale-[0.99] disabled:opacity-60 disabled:cursor-wait ${
-          isListening
+          isActive
             ? 'bg-light-error text-light-on-error border-light-error'
             : 'bg-light-primary-container text-light-on-primary-container border-light-primary hover:bg-light-primary'
         }`}
@@ -98,10 +76,10 @@ export function MicButton({
           className="material-symbols-outlined material-filled text-[28px]"
           aria-hidden="true"
         >
-          {isProcessing ? 'hourglass_top' : isListening ? 'mic_off' : 'mic'}
+          {isProcessing ? 'hourglass_top' : isActive ? 'mic_off' : 'mic'}
         </span>
         <span className="font-label text-[18px] leading-6">
-          {isProcessing ? 'Đang xử lý...' : isListening ? 'Đang nghe bác nói...' : 'Giữ để nói'}
+          {buttonLabel}
         </span>
       </button>
 

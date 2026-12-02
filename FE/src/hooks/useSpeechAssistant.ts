@@ -57,6 +57,7 @@ export function useSpeechAssistant({
   onFinalTranscript,
 }: UseSpeechAssistantOptions) {
   const [isListening, setIsListening] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [interimTranscript, setInterimTranscript] = useState('');
   const [speechError, setSpeechError] = useState<string | null>(null);
@@ -149,6 +150,7 @@ export function useSpeechAssistant({
     setInterimTranscript('');
 
     recognition.onstart = () => {
+      setIsStarting(false);
       setIsListening(true);
       setSpeechError(null);
     };
@@ -177,6 +179,7 @@ export function useSpeechAssistant({
     };
 
     recognition.onerror = (event) => {
+      setIsStarting(false);
       setIsListening(false);
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
         setSpeechError('Bác hãy cho phép trình duyệt dùng Micro để nói nhé.');
@@ -190,6 +193,7 @@ export function useSpeechAssistant({
     };
 
     recognition.onend = () => {
+      setIsStarting(false);
       setIsListening(false);
       recognitionRef.current = null;
       const pending = latestTranscriptRef.current.trim();
@@ -200,10 +204,12 @@ export function useSpeechAssistant({
     };
 
     recognitionRef.current = recognition;
+    setIsStarting(true);
 
     try {
       recognition.start();
     } catch {
+      setIsStarting(false);
       setIsListening(false);
       setSpeechError('Không thể bật Micro lúc này. Bác thử lại nhé.');
     }
@@ -226,6 +232,7 @@ export function useSpeechAssistant({
 
   return {
     isListening,
+    isStarting,
     isSpeaking,
     interimTranscript,
     speechError,

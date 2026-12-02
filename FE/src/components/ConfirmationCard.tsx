@@ -124,6 +124,7 @@ export function ConfirmationCard({
                 <button
                   type="button"
                   onClick={onToggleVoiceConfirm}
+                  aria-pressed={isListeningConfirm}
                   disabled={insufficientBalance || isProcessing}
                   aria-busy={isProcessing}
                   className={`min-h-12 px-3 rounded-full border font-label text-[14px] inline-flex items-center justify-center gap-1.5 transition-colors duration-state-change ease-state-change disabled:opacity-60 ${
@@ -139,7 +140,7 @@ export function ConfirmationCard({
                     {isProcessing
                       ? 'Đang xử lý...'
                       : isListeningConfirm
-                        ? 'Đang nghe...'
+                        ? 'Bấm để dừng'
                         : 'Nói "Đúng rồi"'}
                   </span>
                 </button>

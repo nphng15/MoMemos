@@ -14,7 +14,31 @@ const PREFERRED_MIME = 'audio/webm;codecs=opus';
 export const EMPTY_TRANSCRIPT_MESSAGE = 'Chưa nghe rõ, bác bấm Micro và nói lại nhé.';
 export const ASR_UNAVAILABLE_MESSAGE =
   'Máy chủ nhận giọng nói đang bận. Bác bấm Micro và nói lại nhé, con sẽ nghe trực tiếp.';
-const MIC_DENIED_MESSAGE = 'Bác hãy cho phép trình duyệt dùng Micro để nói nhé.';
+export const MIC_DENIED_MESSAGE = 'Bác hãy cho phép trình duyệt dùng Micro để nói nhé.';
+export const MIC_NOT_FOUND_MESSAGE =
+  'Không tìm thấy Micro trên máy. Bác kiểm tra Micro hoặc gõ chữ / bấm nút gợi ý nhé.';
+export const MIC_BUSY_MESSAGE = 'Micro đang bị ứng dụng khác dùng. Bác thử lại sau nhé.';
+export const MIC_GENERIC_MESSAGE = 'Không bật được Micro. Bác thử lại nhé.';
+
+/** Đổi lỗi getUserMedia thành câu nhắc phù hợp (theo err.name). */
+export function micErrorMessage(err: unknown): string {
+  const name =
+    typeof err === 'object' && err !== null && 'name' in err
+      ? String((err as { name: unknown }).name)
+      : '';
+  switch (name) {
+    case 'NotAllowedError':
+    case 'SecurityError':
+      return MIC_DENIED_MESSAGE;
+    case 'NotFoundError':
+    case 'OverconstrainedError':
+      return MIC_NOT_FOUND_MESSAGE;
+    case 'NotReadableError':
+      return MIC_BUSY_MESSAGE;
+    default:
+      return MIC_GENERIC_MESSAGE;
+  }
+}
 
 /**
  * Ghi âm bằng MediaRecorder rồi gửi lên /api/asr.
@@ -25,6 +49,7 @@ const MIC_DENIED_MESSAGE = 'Bác hãy cho phép trình duyệt dùng Micro để
 export function useServerRecorder({ onTranscript, onError }: UseServerRecorderOptions) {
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -100,15 +125,17 @@ export function useServerRecorder({ onTranscript, onError }: UseServerRecorderOp
   const start = useCallback(async () => {
     if (startingRef.current || recorderRef.current || processingRef.current) return;
     startingRef.current = true;
+    setIsStarting(true);
     stopRequestedRef.current = false;
     const generation = generationRef.current;
 
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
+    } catch (err) {
       startingRef.current = false;
-      onErrorRef.current(MIC_DENIED_MESSAGE, 'mic');
+      setIsStarting(false);
+      onErrorRef.current(micErrorMessage(err), 'mic');
       return;
     }
 
@@ -116,12 +143,14 @@ export function useServerRecorder({ onTranscript, onError }: UseServerRecorderOp
       // Bị huỷ trong lúc xin quyền micro.
       stream.getTracks().forEach((track) => track.stop());
       startingRef.current = false;
+      setIsStarting(false);
       return;
     }
 
     if (typeof MediaRecorder === 'undefined') {
       stream.getTracks().forEach((track) => track.stop());
       startingRef.current = false;
+      setIsStarting(false);
       onErrorRef.current(ASR_UNAVAILABLE_MESSAGE, 'unavailable');
       return;
     }
@@ -138,6 +167,7 @@ export function useServerRecorder({ onTranscript, onError }: UseServerRecorderOp
     } catch {
       stream.getTracks().forEach((track) => track.stop());
       startingRef.current = false;
+      setIsStarting(false);
       onErrorRef.current(ASR_UNAVAILABLE_MESSAGE, 'unavailable');
       return;
     }
@@ -171,12 +201,14 @@ export function useServerRecorder({ onTranscript, onError }: UseServerRecorderOp
       recorderRef.current = null;
       releaseStream();
       startingRef.current = false;
+      setIsStarting(false);
       onErrorRef.current(ASR_UNAVAILABLE_MESSAGE, 'unavailable');
       return;
     }
 
     setIsRecording(true);
     startingRef.current = false;
+    setIsStarting(false);
     timerRef.current = setTimeout(() => stop(), MAX_RECORDING_MS);
 
     if (stopRequestedRef.current) {
@@ -206,5 +238,5 @@ export function useServerRecorder({ onTranscript, onError }: UseServerRecorderOp
 
   useEffect(() => cancel, [cancel]);
 
-  return { isRecording, isProcessing, start, stop, cancel };
+  return { isRecording, isStarting, isProcessing, start, stop, cancel };
 }

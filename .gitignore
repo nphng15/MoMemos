@@ -9,3 +9,4 @@ FE/dist/
 Claude outputs/
 FE/test-results/
 FE/playwright-report/
+.playwright-mcp/
