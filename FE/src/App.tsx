@@ -30,12 +30,15 @@ import {
   isVoiceConfirmCommand,
   parseUserCommand,
 } from './utils/commandParser';
-import { formatCurrencyVND, numberToVietnameseWords } from './utils/formatters';
+import { shouldUseServerAsr } from './utils/asrMode';
+import { formatCurrencyVND } from './utils/formatters';
 import {
   CONFIRM_STAGE_HINT,
   mapIntentResult,
+  pendingFromIntent,
   type MappedIntentOutcome,
 } from './utils/intentMapper';
+import { buildConfirmationSpeech, buildInsufficientBalanceSpeech } from './utils/speech';
 
 const DEFAULT_VOICE_STATUS =
   'Bấm giữ nút hồng và nói: "Chuyển cho con trai Kiên 500 ngàn"';
@@ -44,10 +47,8 @@ const CANCELLED_MESSAGE = 'Đã huỷ. Bác cần gì thêm cứ nói nhé.';
 const HOME_CONFIRM_HINT =
   'Bác thử nói hoặc gõ ngắn gọn như: "Chuyển cho con trai Kiên 500 ngàn", "Đóng tiền điện" hoặc "Nạp điện thoại 100 ngàn".';
 
-function buildConfirmationSpeech(intent: ParsedIntent): string {
-  const words = numberToVietnameseWords(intent.amount);
-  return `${intent.actionLabel} cho ${intent.recipientName}, số tiền ${words}. Bác nói Đúng rồi hoặc bấm nút màu xanh để chuyển ngay.`;
-}
+// Sau khi ASR máy chủ báo lỗi, chờ chừng này rồi mới hỏi lại /api/health.
+const ASR_RECHECK_COOLDOWN_MS = 30_000;
 
 /** Fallback khi BE không trả lời: dùng bộ phân tích cục bộ. */
 function understandLocally(text: string, stage: IntentStage): MappedIntentOutcome {
@@ -87,6 +88,9 @@ export function App() {
   const requestIdRef = useRef(0);
   // Thông tin còn dở từ lượt trước (ví dụ đã biết người nhận, chưa biết số tiền).
   const pendingRef = useRef<PendingSlots | null>(null);
+  // Đang hỏi lại /api/health lúc bấm micro; nhả tay trong lúc đó thì không ghi âm nữa.
+  const micCheckRef = useRef<{ stopped: boolean } | null>(null);
+  const asrUnavailableAtRef = useRef(0);
 
   const {
     isListening,
@@ -109,6 +113,7 @@ export function App() {
       if (kind === 'unavailable') {
         // Máy chủ ASR hỏng/không phản hồi → dùng Web Speech API cho phần còn lại của phiên.
         setAsrReady(false);
+        asrUnavailableAtRef.current = Date.now();
       }
       setRecorderError(message);
       speak(message);
@@ -134,6 +139,8 @@ export function App() {
   const handleConfirmTransaction = useCallback(
     (intentToExecute: ParsedIntent) => {
       if (intentToExecute.amount > balance) {
+        // Người khiếm thị không thấy cảnh báo đỏ trên thẻ: phải nói ra.
+        speak(buildInsufficientBalanceSpeech(intentToExecute));
         return;
       }
 
@@ -219,7 +226,7 @@ export function App() {
       setActiveIntent(outcome.intent);
       setVoiceStatusText(`Đã hiểu yêu cầu: "${rawText.trim()}"`);
       setStep('confirm');
-      speak(buildConfirmationSpeech(outcome.intent));
+      speak(buildConfirmationSpeech(outcome.intent, balance));
       return;
     }
 
@@ -281,7 +288,11 @@ export function App() {
     setIsUnderstanding(true);
     let outcome: MappedIntentOutcome;
     try {
-      const result = await understand(text, stage, pendingRef.current);
+      // Ở thẻ xác nhận chuyển tiền: gửi người nhận + số tiền của thẻ để "đổi thành 200k"
+      // tạo thẻ mới cho cùng người nhận (vẫn phải xác nhận lại).
+      const pending =
+        stage === 'confirm' ? pendingFromIntent(intentAtRequest) : pendingRef.current;
+      const result = await understand(text, stage, pending);
       if (requestId !== requestIdRef.current) return;
       outcome = mapIntentResult(result, text);
     } catch {
@@ -303,11 +314,25 @@ export function App() {
   const isBusy = recorder.isProcessing || isUnderstanding;
   const micListening = asrReady ? recorder.isRecording : isListening;
 
-  const startMic = () => {
-    if (isBusy) return;
+  const startMic = async () => {
+    if (isBusy || micCheckRef.current) return;
     setRecorderError(null);
     clearSpeechError();
-    if (asrReady) {
+    let useServer = asrReady;
+    if (!asrReady) {
+      // Trang có thể mở trước khi BE tải xong model: hỏi lại /api/health (≤ 1,5 s).
+      const check = { stopped: false };
+      micCheckRef.current = check;
+      useServer = await shouldUseServerAsr(
+        false,
+        checkHealth,
+        Date.now() - asrUnavailableAtRef.current < ASR_RECHECK_COOLDOWN_MS
+      );
+      micCheckRef.current = null;
+      if (check.stopped) return; // bác đã nhả nút/bấm dừng trong lúc chờ
+      if (useServer) setAsrReady(true);
+    }
+    if (useServer) {
       stopSpeaking();
       void recorder.start();
     } else {
@@ -316,6 +341,10 @@ export function App() {
   };
 
   const stopMic = () => {
+    if (micCheckRef.current) {
+      micCheckRef.current.stopped = true;
+      return;
+    }
     if (asrReady) {
       recorder.stop();
     } else {
@@ -393,7 +422,7 @@ export function App() {
             speechRecognitionSupported={asrReady || speechRecognitionSupported}
             statusMessage={activeStatusMessage}
             speechError={recorderError ?? speechError}
-            onStartListening={startMic}
+            onStartListening={() => void startMic()}
             onStopListening={stopMic}
             onSimulatePhrase={(phrase) => {
               setCommandInput(phrase);
@@ -417,12 +446,12 @@ export function App() {
             handleConfirmTransaction(activeIntent);
           }}
           onReset={handleResetToHome}
-          onReplayVoice={() => speak(buildConfirmationSpeech(activeIntent))}
+          onReplayVoice={() => speak(buildConfirmationSpeech(activeIntent, balance))}
           onToggleVoiceConfirm={() => {
             if (micListening) {
               stopMic();
             } else {
-              startMic();
+              void startMic();
             }
           }}
         />

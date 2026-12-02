@@ -1,5 +1,6 @@
-import type { IntentResult } from '../api/assistantApi';
+import type { IntentResult, PendingSlots } from '../api/assistantApi';
 import { MOCK_BILLS, MOCK_CONTACTS, USER_PROFILE } from '../data/mockData';
+import type { ParsedIntent } from '../types/assistant';
 import type { CommandParseOutcome } from './commandParser';
 import { isVoiceCancelCommand, isVoiceConfirmCommand } from './commandParser';
 
@@ -128,4 +129,14 @@ export function mapIntentResult(res: IntentResult, rawText: string): MappedInten
         rawCommand: trimmed,
       };
   }
+}
+
+/**
+ * Thông tin của thẻ chuyển tiền đang chờ xác nhận, gửi kèm khi người dùng nói
+ * ở màn xác nhận: "đổi thành 200k" → thẻ MỚI cho cùng người nhận (vẫn phải xác nhận lại).
+ */
+export function pendingFromIntent(intent: ParsedIntent): PendingSlots | null {
+  if (intent.action !== 'transfer') return null;
+  const contact = MOCK_CONTACTS.find((item) => item.name === intent.recipientName);
+  return contact ? { recipient_id: contact.id, amount: intent.amount } : null;
 }

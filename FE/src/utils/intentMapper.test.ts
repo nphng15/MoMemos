@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IntentResult } from '../api/assistantApi';
-import { CONFIRM_STAGE_HINT, mapIntentResult } from './intentMapper';
+import { CONFIRM_STAGE_HINT, mapIntentResult, pendingFromIntent } from './intentMapper';
 
 function res(partial: Partial<IntentResult>): IntentResult {
   return {
@@ -147,5 +147,23 @@ describe('mapIntentResult', () => {
     const o = mapIntentResult(res({ intent: 'unknown' }), 'abc');
     expect(o).toMatchObject({ ok: false, reason: 'unknown_intent' });
     expect((o as { message: string }).message.length).toBeGreaterThan(0);
+  });
+});
+
+describe('pendingFromIntent (sửa trên thẻ xác nhận)', () => {
+  const base = {
+    actionLabel: 'x', recipientSubLabel: '', recipientPhoneOrCode: '', rawCommand: '', confidence: 'high' as const,
+  };
+
+  it('thẻ chuyển tiền → giữ người nhận + số tiền để "đổi thành 200k" vẫn cho Kiên', () => {
+    expect(pendingFromIntent({ ...base, action: 'transfer', recipientName: 'Con trai Kiên', amount: 500_000 })).toEqual({
+      recipient_id: 'contact-kien',
+      amount: 500_000,
+    });
+  });
+
+  it('hoá đơn / nạp tiền hoặc người nhận lạ → không có pending', () => {
+    expect(pendingFromIntent({ ...base, action: 'electric_bill', recipientName: 'EVN', amount: 685_000 })).toBeNull();
+    expect(pendingFromIntent({ ...base, action: 'transfer', recipientName: 'Ai đó', amount: 1 })).toBeNull();
   });
 });

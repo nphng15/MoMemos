@@ -57,6 +57,27 @@ test('transfer bằng giọng nói → thẻ xác nhận Con trai Kiên 500.000 
   await expect(page.getByText('500.000đ', { exact: true })).toBeVisible();
 });
 
+test('mở trang khi BE chưa tải xong ASR → bấm micro hỏi lại health, dùng ASR máy chủ @transfer-recheck', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  // Lần tải trang này BE "chưa sẵn sàng".
+  await page.route('**/api/health', (route) =>
+    route.fulfill({ json: { status: 'ok', asr_ready: false, gemini_configured: false } })
+  );
+  const firstHealth = page.waitForResponse((r) => r.url().endsWith('/api/health'));
+  await page.reload();
+  expect((await (await firstHealth).json()).asr_ready).toBe(false);
+  // BE tải xong model: từ giờ health trả thật (asr_ready=true).
+  await page.unroute('**/api/health');
+
+  const recheck = page.waitForResponse((r) => r.url().endsWith('/api/health'));
+  await speak(page, /Giữ để nói/, /Đang nghe bác nói/);
+  expect((await (await recheck).json()).asr_ready).toBe(true);
+
+  await expect(page.getByRole('heading', { name: 'Xác nhận giao dịch' })).toBeVisible();
+  await expect(page.getByText('Con trai Kiên', { exact: true })).toBeVisible();
+});
+
 test('xác nhận bằng giọng nói → giao dịch thành công @confirm', async ({ page }) => {
   await openApp(page);
   await page.getByRole('button', { name: /Chuyển tiền cho con/ }).click();
