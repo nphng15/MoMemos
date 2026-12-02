@@ -24,6 +24,8 @@ export function MicButton({
 }: MicButtonProps) {
   const holdActiveRef = useRef(false);
   const holdStartedAtRef = useRef(0);
+  // Sau pointerup, trình duyệt bắn thêm click; bỏ qua click đó để không bật lại Micro.
+  const suppressClickUntilRef = useRef(0);
 
   const handlePointerDown = () => {
     if (isListening || isProcessing) return;
@@ -35,17 +37,24 @@ export function MicButton({
   const handlePointerUp = () => {
     if (!holdActiveRef.current) return;
     holdActiveRef.current = false;
+    suppressClickUntilRef.current = Date.now() + 600;
     const heldMs = Date.now() - holdStartedAtRef.current;
-    if (heldMs > 450 && isListening) {
+    // Giữ lâu = "giữ để nói": nhả tay là dừng, kể cả khi micro còn đang khởi động
+    // (isListening chưa kịp thành true). Chạm nhanh = bật, chạm lần nữa để dừng.
+    if (heldMs > 450) {
       onStopListening();
     }
   };
 
   const handleClick = () => {
     if (isProcessing) return;
+    if (Date.now() < suppressClickUntilRef.current) {
+      suppressClickUntilRef.current = 0;
+      return;
+    }
     if (isListening) {
       onStopListening();
-    } else if (!holdActiveRef.current) {
+    } else {
       onStartListening();
     }
   };

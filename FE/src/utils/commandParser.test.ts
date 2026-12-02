@@ -45,6 +45,7 @@ describe('isVoiceCancelCommand / isVoiceConfirmCommand', () => {
     'chuyển đi',
     'chuyển luôn',
     'được rồi',
+    'được',
     'Ừ',
     'xac nhan',
     'dong y',

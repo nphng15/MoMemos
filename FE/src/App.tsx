@@ -31,14 +31,16 @@ import {
   parseUserCommand,
 } from './utils/commandParser';
 import { formatCurrencyVND, numberToVietnameseWords } from './utils/formatters';
-import { mapIntentResult, type MappedIntentOutcome } from './utils/intentMapper';
+import {
+  CONFIRM_STAGE_HINT,
+  mapIntentResult,
+  type MappedIntentOutcome,
+} from './utils/intentMapper';
 
 const DEFAULT_VOICE_STATUS =
   'Bấm giữ nút hồng và nói: "Chuyển cho con trai Kiên 500 ngàn"';
 
 const CANCELLED_MESSAGE = 'Đã huỷ. Bác cần gì thêm cứ nói nhé.';
-const CONFIRM_STAGE_HINT =
-  'Bác nói "Đúng rồi" để chuyển, hoặc nói "Huỷ" để làm lại nhé.';
 const HOME_CONFIRM_HINT =
   'Bác thử nói hoặc gõ ngắn gọn như: "Chuyển cho con trai Kiên 500 ngàn", "Đóng tiền điện" hoặc "Nạp điện thoại 100 ngàn".';
 

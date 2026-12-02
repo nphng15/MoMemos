@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { IntentResult } from '../api/assistantApi';
-import { mapIntentResult } from './intentMapper';
+import { CONFIRM_STAGE_HINT, mapIntentResult } from './intentMapper';
 
 function res(partial: Partial<IntentResult>): IntentResult {
   return {
@@ -120,6 +120,19 @@ describe('mapIntentResult', () => {
   it('BE nói confirm nhưng câu gốc là từ chối → cancel (an toàn)', () => {
     expect(mapIntentResult(res({ intent: 'confirm' }), 'đừng chuyển')).toEqual({ ok: 'cancel' });
     expect(mapIntentResult(res({ intent: 'confirm' }), 'dừng lại')).toEqual({ ok: 'cancel' });
+  });
+
+  it.each(['đúng là Kiên nhưng 300 ngàn', 'ừ chuyển cho Kiên 300 ngàn', 'ok nhưng đổi thành 300 ngàn'])(
+    'BE confirm nhưng câu "%s" còn nội dung khác → không confirm, giữ thẻ + gợi ý',
+    (t) => {
+      const o = mapIntentResult(res({ intent: 'confirm' }), t);
+      expect(o).not.toEqual({ ok: 'confirm' });
+      expect(o).toMatchObject({ ok: false, reason: 'unknown_intent', message: CONFIRM_STAGE_HINT });
+    }
+  );
+
+  it.each(['được', 'đúng rồi con', 'ok chuyển luôn đi', 'xác nhận'])('BE confirm + câu xác nhận thuần "%s" → confirm', (t) => {
+    expect(mapIntentResult(res({ intent: 'confirm' }), t)).toEqual({ ok: 'confirm' });
   });
 
   it('unknown → unknown_intent', () => {

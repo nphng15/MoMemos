@@ -1,11 +1,13 @@
 import type { IntentResult } from '../api/assistantApi';
 import { MOCK_BILLS, MOCK_CONTACTS, USER_PROFILE } from '../data/mockData';
 import type { CommandParseOutcome } from './commandParser';
-import { isVoiceCancelCommand } from './commandParser';
+import { isVoiceCancelCommand, isVoiceConfirmCommand } from './commandParser';
 
 export type MappedIntentOutcome = CommandParseOutcome | { ok: 'confirm' } | { ok: 'cancel' };
 
 const DEFAULT_TOPUP_AMOUNT = 100_000;
+
+export const CONFIRM_STAGE_HINT = 'Bác nói "Đúng rồi" để chuyển, hoặc "Hủy" để làm lại ạ.';
 
 const UNKNOWN_MESSAGE =
   'Bác thử nói hoặc gõ ngắn gọn như: "Chuyển cho con trai Kiên 500 ngàn", "Đóng tiền điện" hoặc "Nạp điện thoại 100 ngàn".';
@@ -24,8 +26,18 @@ export function mapIntentResult(res: IntentResult, rawText: string): MappedInten
 
   switch (res.intent) {
     case 'confirm':
-      // Lớp an toàn thứ hai: nếu câu gốc có từ từ chối thì không bao giờ xác nhận.
-      return isVoiceCancelCommand(rawText) ? { ok: 'cancel' } : { ok: 'confirm' };
+      // Lớp an toàn thứ hai: không tin BE mù quáng.
+      // - Có từ từ chối → huỷ.
+      // - Chỉ xác nhận khi câu CHỈ gồm cụm xác nhận + từ đệm. "Đúng là Kiên nhưng
+      //   300 ngàn" hay "ừ chuyển cho Kiên 300 ngàn" không được chạy thẻ cũ (500k).
+      if (isVoiceCancelCommand(rawText)) return { ok: 'cancel' };
+      if (isVoiceConfirmCommand(rawText)) return { ok: 'confirm' };
+      return {
+        ok: false,
+        reason: 'unknown_intent',
+        message: CONFIRM_STAGE_HINT,
+        rawCommand: trimmed,
+      };
 
     case 'cancel':
       return { ok: 'cancel' };

@@ -214,6 +214,7 @@ const CONFIRM_PHRASES_ACCENTED = [
   'chuyển đi',
   'chuyển luôn',
   'được rồi',
+  'được',
   'ừ',
   'ừm',
   'uk',
