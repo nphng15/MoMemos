@@ -1,0 +1,8 @@
+BE/.env
+BE/models/
+BE/.venv/
+__pycache__/
+.pytest_cache/
+FE/node_modules/
+.superpowers/
+Claude outputs/
