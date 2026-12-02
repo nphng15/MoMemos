@@ -122,12 +122,15 @@ describe('mapIntentResult', () => {
     expect(mapIntentResult(res({ intent: 'confirm' }), 'dừng lại')).toEqual({ ok: 'cancel' });
   });
 
-  it.each(['đúng là Kiên nhưng 300 ngàn', 'ừ chuyển cho Kiên 300 ngàn', 'ok nhưng đổi thành 300 ngàn'])(
-    'BE confirm nhưng câu "%s" còn nội dung khác → không confirm, giữ thẻ + gợi ý',
+  it('BE confirm nhưng câu còn nội dung khác → không confirm, giữ thẻ + gợi ý', () => {
+    const o = mapIntentResult(res({ intent: 'confirm' }), 'ừ chuyển cho Kiên 300 ngàn');
+    expect(o).toMatchObject({ ok: false, reason: 'unknown_intent', message: CONFIRM_STAGE_HINT });
+  });
+
+  it.each(['đúng là Kiên nhưng 300 ngàn', 'ok nhưng đổi thành 300 ngàn', 'ok để mai', 'vâng nhầm rồi'])(
+    'BE confirm nhưng câu "%s" là sửa/hoãn → huỷ (không bao giờ confirm)',
     (t) => {
-      const o = mapIntentResult(res({ intent: 'confirm' }), t);
-      expect(o).not.toEqual({ ok: 'confirm' });
-      expect(o).toMatchObject({ ok: false, reason: 'unknown_intent', message: CONFIRM_STAGE_HINT });
+      expect(mapIntentResult(res({ intent: 'confirm' }), t)).toEqual({ ok: 'cancel' });
     }
   );
 

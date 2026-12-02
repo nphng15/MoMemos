@@ -136,6 +136,8 @@ export function findContactInCommand(rawInput: string): Contact | undefined {
 }
 
 // --- Voice confirm / cancel -------------------------------------------------
+// Danh sách từ phải khớp BE/app/nlu_rules.py; BE/tests/fixtures/confirm_cases.json
+// được cả vitest và pytest kiểm tra.
 // An toàn là trên hết: không bao giờ được coi một câu từ chối là xác nhận.
 // normalizeVietnamese() bỏ dấu nên "đúng" / "đừng" / "dừng" đều thành "dung";
 // vì vậy so khớp trên chữ CÓ DẤU (NFC, chữ thường) theo ranh giới từ. Dạng bỏ
@@ -182,6 +184,20 @@ const CANCEL_PHRASES_ACCENTED = [
   'không phải',
   'không đúng',
   'chưa đúng',
+  'xem lại',
+  // Hoãn: "ừ để mai", "vâng để sau" không phải "chuyển ngay".
+  'để sau',
+  'để mai',
+  'mai',
+  'tí nữa',
+  'lát nữa',
+  'chút nữa',
+  'từ từ',
+  'nghĩ đã',
+  'nhầm',
+  // Sửa: "ok nhưng đổi thành 200k" không xác nhận thẻ cũ.
+  'nhưng',
+  'đổi',
 ];
 
 // Bỏ dấu nhưng vẫn không mơ hồ (không trùng với từ xác nhận nào).
@@ -201,6 +217,18 @@ const CANCEL_PHRASES_ASCII = [
   'doi da',
   'cho chut',
   'doi chut',
+  'xem lai',
+  'de sau',
+  'de mai',
+  'mai',
+  'ti nua',
+  'lat nua',
+  'chut nua',
+  'tu tu',
+  'nghi da',
+  'nham',
+  'nhung',
+  'doi',
 ];
 
 const CONFIRM_PHRASES_ACCENTED = [
@@ -232,6 +260,7 @@ const CONFIRM_PHRASES_ASCII = [
   'chuyen luon',
   'duoc roi',
   'uk',
+  'vang',
 ];
 
 // Từ đệm được phép đứng cạnh câu xác nhận ("Đúng rồi con ạ", "Ok chuyển luôn đi").

@@ -1,5 +1,28 @@
 import { describe, expect, it } from 'vitest';
+import confirmCases from '../../../BE/tests/fixtures/confirm_cases.json';
 import { isVoiceCancelCommand, isVoiceConfirmCommand, parseUserCommand } from './commandParser';
+
+// Cùng một bộ câu với pytest (BE/tests/test_nlu_rules.py) để BE và FE không lệch nhau.
+describe('confirm_cases.json (dùng chung với BE)', () => {
+  it.each(confirmCases.cases)('$text → $expected', ({ text, expected }) => {
+    expect(isVoiceConfirmCommand(text)).toBe(expected === 'confirm');
+  });
+
+  it.each([
+    'được thì để sau',
+    'ừ để tí nữa',
+    'vâng mai chuyển',
+    'ok nhưng đổi thành 200k',
+    'ok để mai',
+    'vâng nhầm rồi',
+    'ừ từ từ',
+    'ừ nghĩ đã',
+    'ok nhầm người',
+    'để tôi xem lại cái đã',
+  ])('%s → cancel (hoãn/sửa)', (t) => {
+    expect(isVoiceCancelCommand(t)).toBe(true);
+  });
+});
 
 describe('isVoiceCancelCommand / isVoiceConfirmCommand', () => {
   it.each(['không đúng', 'không phải', 'chưa đúng', 'sai rồi', 'huỷ'])(

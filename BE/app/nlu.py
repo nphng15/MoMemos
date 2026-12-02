@@ -35,11 +35,12 @@ def sanitize(res: IntentResult, req: IntentRequest) -> IntentResult:
         return IntentResult(intent='unknown', reply=UNKNOWN_REPLY, source=res.source)
     if req.stage == 'confirm' and res.intent == 'confirm':
         # Safety net: a transaction is only confirmed when the rules agree it is a clear "yes".
+        # Anything else (cancel, deferral, edit, a new request) uses the rules' reading of it.
         rules = parse_rules(req)
-        if rules.intent == 'cancel':
-            return rules.model_copy(update={'source': res.source})
-        if rules.intent != 'confirm':
+        if rules.intent == 'unknown':
             return IntentResult(intent='unknown', reply=CONFIRM_UNCLEAR_REPLY, source=res.source)
+        if rules.intent != 'confirm':
+            res = rules.model_copy(update={'source': res.source})
     if res.recipient_id is not None and res.recipient_id not in contact_ids():
         res.recipient_id = None
     if res.amount is not None and res.amount <= 0:

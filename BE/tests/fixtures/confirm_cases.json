@@ -1,0 +1,197 @@
+{
+  "_comment": "Confirm-stage utterances shared by BE (pytest) and FE (vitest) so both safety layers agree. expected=confirm only for pure confirmations (confirm phrase + filler words).",
+  "cases": [
+    {
+      "text": "đúng rồi",
+      "expected": "confirm"
+    },
+    {
+      "text": "Đúng rồi.",
+      "expected": "confirm"
+    },
+    {
+      "text": "đúng",
+      "expected": "confirm"
+    },
+    {
+      "text": "ừ đúng rồi chuyển đi",
+      "expected": "confirm"
+    },
+    {
+      "text": "ok chuyển đi",
+      "expected": "confirm"
+    },
+    {
+      "text": "Ok chuyển luôn đi",
+      "expected": "confirm"
+    },
+    {
+      "text": "xác nhận",
+      "expected": "confirm"
+    },
+    {
+      "text": "đồng ý",
+      "expected": "confirm"
+    },
+    {
+      "text": "được rồi",
+      "expected": "confirm"
+    },
+    {
+      "text": "được",
+      "expected": "confirm"
+    },
+    {
+      "text": "vâng",
+      "expected": "confirm"
+    },
+    {
+      "text": "dạ vâng",
+      "expected": "confirm"
+    },
+    {
+      "text": "ừ",
+      "expected": "confirm"
+    },
+    {
+      "text": "ok",
+      "expected": "confirm"
+    },
+    {
+      "text": "oke",
+      "expected": "confirm"
+    },
+    {
+      "text": "chuyển luôn",
+      "expected": "confirm"
+    },
+    {
+      "text": "đúng rồi con ạ",
+      "expected": "confirm"
+    },
+    {
+      "text": "vâng ạ",
+      "expected": "confirm"
+    },
+    {
+      "text": "xac nhan",
+      "expected": "confirm"
+    },
+    {
+      "text": "dong y",
+      "expected": "confirm"
+    },
+    {
+      "text": "được thì để sau",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "ừ để tí nữa",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "vâng mai chuyển",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "ok nhưng đổi thành 200k",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "ok để mai",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "vâng nhầm rồi",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "ừ từ từ",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "ừ nghĩ đã",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "ok nhầm người",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "ừ chuyển cho kiên 300 ngàn",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "để tôi xem lại cái đã",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "đúng là Kiên nhưng 300 ngàn",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "ừ lát nữa",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "vâng để sau nhé",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "ok hay đấy",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "đừng chuyển",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "dừng lại",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "đúng không",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "ok chưa",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "chưa được",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "huỷ",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "không phải",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "dung roi",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "dung",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "dũng cảm lên",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "chuyển",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "bao nhiêu",
+      "expected": "not_confirm"
+    },
+    {
+      "text": "okela",
+      "expected": "not_confirm"
+    }
+  ]
+}

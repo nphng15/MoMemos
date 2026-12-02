@@ -1,5 +1,7 @@
 import asyncio
 
+import pytest
+
 from app.nlu import understand
 from app.schemas import IntentRequest, IntentResult
 
@@ -70,11 +72,29 @@ def test_confirm_stage_negation_overrides_gemini_confirm():
     assert result.intent != 'confirm'
 
 
-def test_confirm_stage_unclear_gemini_confirm_becomes_unknown():
+def test_confirm_stage_deferral_gemini_confirm_becomes_cancel():
     result = asyncio.run(understand(IntentRequest(text='để tôi xem lại cái đã', stage='confirm'), ConfirmGemini()))
-    assert result.intent in ('unknown', 'cancel')
-    if result.intent == 'unknown':
-        assert 'Đúng rồi' in result.reply and 'Hủy' in result.reply
+    assert result.intent == 'cancel'
+
+
+def test_confirm_stage_unclear_gemini_confirm_becomes_unknown():
+    result = asyncio.run(understand(IntentRequest(text='ok hay đấy', stage='confirm'), ConfirmGemini()))
+    assert result.intent == 'unknown'
+    assert 'Đúng rồi' in result.reply and 'Hủy' in result.reply
+
+
+@pytest.mark.parametrize('text', [
+    'được thì để sau', 'ừ để tí nữa', 'vâng mai chuyển', 'ok nhưng đổi thành 200k', 'ok để mai',
+    'vâng nhầm rồi', 'ừ từ từ', 'ừ nghĩ đã', 'ok nhầm người',
+])
+def test_confirm_stage_deferral_overrides_gemini_confirm(text):
+    result = asyncio.run(understand(IntentRequest(text=text, stage='confirm'), ConfirmGemini()))
+    assert result.intent == 'cancel'
+
+
+def test_confirm_stage_new_request_overrides_gemini_confirm():
+    result = asyncio.run(understand(IntentRequest(text='ừ chuyển cho kiên 300 ngàn', stage='confirm'), ConfirmGemini()))
+    assert (result.intent, result.recipient_id, result.amount, result.missing) == ('transfer', 'contact-kien', 300_000, [])
 
 
 def test_confirm_stage_clear_confirm_is_kept():

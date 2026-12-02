@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 from app.text_norm import parse_amount
 from app.nlu_rules import parse_rules
@@ -134,3 +137,40 @@ def test_topup_amount_requires_unit_and_denomination(text, expected):
 def test_chua_is_never_confirm(text):
     # "chưa được" = not OK yet; "ok chưa" = a question. Both must cancel, never confirm.
     assert r(text, stage="confirm").intent == "cancel"
+
+# --- Final review I1: deferral / edit utterances must never confirm ---
+
+_CONFIRM_CASES = json.loads((Path(__file__).parent / 'fixtures' / 'confirm_cases.json').read_text(encoding='utf-8'))['cases']
+
+
+@pytest.mark.parametrize('case', _CONFIRM_CASES, ids=lambda c: c['text'])
+def test_shared_confirm_fixture(case):
+    # Same fixture is read by FE vitest (commandParser.test.ts) so BE and FE cannot drift.
+    got = r(case['text'], stage='confirm').intent
+    assert (got == 'confirm') == (case['expected'] == 'confirm'), got
+
+
+@pytest.mark.parametrize('text', [
+    'được thì để sau', 'ừ để tí nữa', 'vâng mai chuyển', 'ok nhưng đổi thành 200k', 'ok để mai',
+    'vâng nhầm rồi', 'ừ từ từ', 'ừ nghĩ đã', 'ok nhầm người', 'để tôi xem lại cái đã', 'ừ lát nữa',
+])
+def test_deferral_and_edit_cancel_in_confirm(text):
+    assert r(text, stage='confirm').intent == 'cancel'
+
+
+def test_confirm_with_new_request_becomes_new_transfer():
+    res = r('ừ chuyển cho kiên 300 ngàn', stage='confirm')
+    assert (res.intent, res.recipient_id, res.amount, res.missing) == ('transfer', 'contact-kien', 300_000, [])
+
+
+def test_edit_amount_keeps_pending_recipient():
+    res = r('ok nhưng đổi thành 200k', stage='confirm', pending=Pending(recipient_id='contact-kien', amount=500_000))
+    assert (res.intent, res.recipient_id, res.amount, res.missing) == ('transfer', 'contact-kien', 200_000, [])
+    res = r('đổi thành 200 nghìn', stage='confirm', pending=Pending(recipient_id='contact-kien', amount=500_000))
+    assert (res.intent, res.recipient_id, res.amount) == ('transfer', 'contact-kien', 200_000)
+
+
+def test_confirm_stage_chatter_with_pending_is_not_a_new_card():
+    # Without a recipient or amount in the utterance, the pending card must not be re-issued.
+    res = r('ok hay đấy', stage='confirm', pending=Pending(recipient_id='contact-kien', amount=500_000))
+    assert res.intent == 'unknown'
