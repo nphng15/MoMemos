@@ -7,3 +7,5 @@ __pycache__/
 FE/node_modules/
 .superpowers/
 Claude outputs/
+FE/test-results/
+FE/playwright-report/
