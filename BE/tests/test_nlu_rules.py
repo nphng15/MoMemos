@@ -174,3 +174,23 @@ def test_confirm_stage_chatter_with_pending_is_not_a_new_card():
     # Without a recipient or amount in the utterance, the pending card must not be re-issued.
     res = r('ok hay đấy', stage='confirm', pending=Pending(recipient_id='contact-kien', amount=500_000))
     assert res.intent == 'unknown'
+
+
+# --- Final review I5: "không" as digit 0 in spoken amounts ---
+
+@pytest.mark.parametrize('text,expected', [
+    ('một triệu không trăm năm mươi nghìn', 1_050_000),
+    ('hai triệu không trăm linh năm nghìn', 2_005_000),
+    ('một trăm không năm nghìn', 105_000),
+    ('một trăm linh năm nghìn', 105_000),
+    ('một triệu không trăm nghìn', 1_000_000),
+])
+def test_parse_amount_khong_as_zero(text, expected):
+    assert parse_amount(text) == expected
+
+
+def test_khong_alone_is_not_a_number():
+    assert parse_amount('không') is None
+    assert parse_amount('không chuyển nữa') is None
+    res = r('chuyển cho kiên một triệu không trăm năm mươi nghìn')
+    assert (res.recipient_id, res.amount) == ('contact-kien', 1_050_000)

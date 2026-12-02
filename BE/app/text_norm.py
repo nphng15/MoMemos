@@ -26,12 +26,16 @@ _FILLERS = {'a', 'nhe', 'nha', 'thoi', 'di', 'dong'}
 
 def _group(words: list[str]) -> int:
     total = current = 0
+    zero = False  # "không trăm" = 0 hundreds (not the implicit "trăm" = 100)
     for word in words:
         if word in _DIGITS:
             current = _DIGITS[word]
+            zero = False
+        elif word == 'khong':
+            current, zero = 0, True
         elif word == 'tram':
-            total += (current or 1) * 100
-            current = 0
+            total += (0 if zero else (current or 1)) * 100
+            current, zero = 0, False
         elif word in ('muoi', 'chuc'):
             total += (current or 1) * 10
             current = 0
@@ -40,6 +44,11 @@ def _group(words: list[str]) -> int:
 
 def _is_number_word(tokens: list[str], i: int) -> bool:
     token = tokens[i]
+    if token == 'khong':
+        # "không" is digit 0 only in "không trăm" (một triệu không trăm năm mươi)
+        # or as "linh" after "trăm" (một trăm không năm); otherwise it means "no".
+        nxt = tokens[i + 1] if i + 1 < len(tokens) else ''
+        return nxt == 'tram' or (i > 0 and tokens[i - 1] == 'tram' and nxt in _DIGITS)
     if token in _AFTER_MUOI_ONLY:
         return i > 0 and tokens[i - 1] == 'muoi'
     return token in _WORDS
