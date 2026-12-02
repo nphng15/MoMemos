@@ -9,3 +9,5 @@ dev = ["pytest", "httpx"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
+markers = ["live: calls the real Gemini API (run with -m live)"]
+addopts = "-m 'not live'"
