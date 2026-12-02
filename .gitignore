@@ -1,10 +1,10 @@
 BE/.env
-BE/models/
 BE/models
 BE/.venv/
 __pycache__/
 .pytest_cache/
 FE/node_modules/
+FE/dist/
 .superpowers/
 Claude outputs/
 FE/test-results/
