@@ -1,4 +1,10 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  checkHealth,
+  understand,
+  type IntentStage,
+  type PendingSlots,
+} from './api/assistantApi';
 import { ConfirmationCard } from './components/ConfirmationCard';
 import { MicButton } from './components/MicButton';
 import { PhoneFrame } from './components/PhoneFrame';
@@ -10,6 +16,7 @@ import {
   MOCK_CONTACTS,
   USER_PROFILE,
 } from './data/mockData';
+import { useServerRecorder } from './hooks/useServerRecorder';
 import { useSpeechAssistant } from './hooks/useSpeechAssistant';
 import type {
   Contact,
@@ -24,13 +31,30 @@ import {
   parseUserCommand,
 } from './utils/commandParser';
 import { formatCurrencyVND, numberToVietnameseWords } from './utils/formatters';
+import { mapIntentResult, type MappedIntentOutcome } from './utils/intentMapper';
 
 const DEFAULT_VOICE_STATUS =
   'Bấm giữ nút hồng và nói: "Chuyển cho con trai Kiên 500 ngàn"';
 
+const CANCELLED_MESSAGE = 'Đã huỷ. Bác cần gì thêm cứ nói nhé.';
+const CONFIRM_STAGE_HINT =
+  'Bác nói "Đúng rồi" để chuyển, hoặc nói "Huỷ" để làm lại nhé.';
+const HOME_CONFIRM_HINT =
+  'Bác thử nói hoặc gõ ngắn gọn như: "Chuyển cho con trai Kiên 500 ngàn", "Đóng tiền điện" hoặc "Nạp điện thoại 100 ngàn".';
+
 function buildConfirmationSpeech(intent: ParsedIntent): string {
   const words = numberToVietnameseWords(intent.amount);
   return `${intent.actionLabel} cho ${intent.recipientName}, số tiền ${words}. Bác nói Đúng rồi hoặc bấm nút màu xanh để chuyển ngay.`;
+}
+
+/** Fallback khi BE không trả lời: dùng bộ phân tích cục bộ. */
+function understandLocally(text: string, stage: IntentStage): MappedIntentOutcome {
+  if (stage === 'confirm') {
+    // Huỷ được kiểm tra TRƯỚC xác nhận.
+    if (isVoiceCancelCommand(text)) return { ok: 'cancel' };
+    if (isVoiceConfirmCommand(text)) return { ok: 'confirm' };
+  }
+  return parseUserCommand(text);
 }
 
 export function App() {
@@ -50,8 +74,17 @@ export function App() {
   const [activeIntent, setActiveIntent] = useState<ParsedIntent>(DEFAULT_INTENT);
   const [completedRecord, setCompletedRecord] = useState<TransactionRecord | null>(null);
 
+  // Server-side ASR chỉ dùng khi /api/health báo asr_ready.
+  const [asrReady, setAsrReady] = useState<boolean>(false);
+  const [recorderError, setRecorderError] = useState<string | null>(null);
+  const [isUnderstanding, setIsUnderstanding] = useState<boolean>(false);
+
   const inputRef = useRef<HTMLInputElement | null>(null);
   const onTranscriptHandlerRef = useRef<(transcript: string) => void>(() => {});
+  // Mỗi lệnh mới tăng id; kết quả của lệnh cũ về sau sẽ bị bỏ qua.
+  const requestIdRef = useRef(0);
+  // Thông tin còn dở từ lượt trước (ví dụ đã biết người nhận, chưa biết số tiền).
+  const pendingRef = useRef<PendingSlots | null>(null);
 
   const {
     isListening,
@@ -67,6 +100,34 @@ export function App() {
     voiceEnabled,
     onFinalTranscript: (transcript) => onTranscriptHandlerRef.current(transcript),
   });
+
+  const recorder = useServerRecorder({
+    onTranscript: (transcript) => onTranscriptHandlerRef.current(transcript),
+    onError: (message, kind) => {
+      if (kind === 'unavailable') {
+        // Máy chủ ASR hỏng/không phản hồi → dùng Web Speech API cho phần còn lại của phiên.
+        setAsrReady(false);
+      }
+      setRecorderError(message);
+      speak(message);
+    },
+  });
+  const cancelRecorder = recorder.cancel;
+
+  useEffect(() => {
+    let alive = true;
+    void checkHealth().then((health) => {
+      if (alive && health?.asr_ready) setAsrReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const invalidatePendingRequests = useCallback(() => {
+    requestIdRef.current += 1;
+    setIsUnderstanding(false);
+  }, []);
 
   const handleConfirmTransaction = useCallback(
     (intentToExecute: ParsedIntent) => {
@@ -88,6 +149,7 @@ export function App() {
         newBalance: nextBalance,
       };
 
+      pendingRef.current = null;
       setBalance(nextBalance);
       setCompletedRecord(record);
       speak(`Đã hoàn tất giao dịch ${formatCurrencyVND(intentToExecute.amount)}`);
@@ -96,9 +158,13 @@ export function App() {
   );
 
   const handleResetToHome = useCallback(() => {
+    invalidatePendingRequests();
+    cancelRecorder();
     stopSpeaking();
     stopListening();
     clearSpeechError();
+    pendingRef.current = null;
+    setRecorderError(null);
     setCommandInput('');
     setHelperMessage(null);
     setMissingType('none');
@@ -106,59 +172,153 @@ export function App() {
     setVoiceStatusText(DEFAULT_VOICE_STATUS);
     setStep('home');
     setTimeout(() => inputRef.current?.focus(), 0);
-  }, [clearSpeechError, stopListening, stopSpeaking]);
+  }, [cancelRecorder, clearSpeechError, invalidatePendingRequests, stopListening, stopSpeaking]);
 
-  const processCommand = useCallback(
-    (rawText: string) => {
-      const outcome = parseUserCommand(rawText);
+  const applyOutcome = (
+    outcome: MappedIntentOutcome,
+    rawText: string,
+    stage: IntentStage,
+    intentAtRequest: ParsedIntent
+  ) => {
+    if (outcome.ok === 'confirm') {
+      if (stage === 'confirm') {
+        handleConfirmTransaction(intentAtRequest);
+        return;
+      }
+      // Không có giao dịch nào đang chờ xác nhận.
+      setHelperMessage(HOME_CONFIRM_HINT);
+      setMissingType('other');
+      speak(HOME_CONFIRM_HINT);
+      return;
+    }
 
-      if (outcome.ok) {
+    if (outcome.ok === 'cancel') {
+      pendingRef.current = null;
+      if (stage === 'confirm') {
+        handleResetToHome();
+      } else {
         setHelperMessage(null);
         setMissingType('none');
         setPartialRecipient(undefined);
         setPartialAmount(undefined);
-        setCompletedRecord(null);
-        setActiveIntent(outcome.intent);
-        setVoiceStatusText(`Đã hiểu yêu cầu: "${rawText.trim()}"`);
-        setStep('confirm');
-        speak(buildConfirmationSpeech(outcome.intent));
-        return;
       }
-
-      setHelperMessage(outcome.message);
-      if (outcome.reason === 'missing_amount') {
-        setMissingType('missing_amount');
-        setPartialRecipient(outcome.partialRecipient);
-        setPartialAmount(undefined);
-      } else if (outcome.reason === 'missing_recipient') {
-        setMissingType('missing_recipient');
-        setPartialRecipient(undefined);
-        setPartialAmount(outcome.partialAmount);
-      } else {
-        setMissingType('other');
-        setPartialRecipient(undefined);
-        setPartialAmount(undefined);
-      }
-      speak(outcome.message);
-    },
-    [speak]
-  );
-
-  onTranscriptHandlerRef.current = (transcript: string) => {
-    if (step === 'confirm' && !completedRecord) {
-      if (isVoiceConfirmCommand(transcript)) {
-        handleConfirmTransaction(activeIntent);
-        return;
-      }
-      if (isVoiceCancelCommand(transcript)) {
-        handleResetToHome();
-        return;
-      }
+      setVoiceStatusText(CANCELLED_MESSAGE);
+      speak(CANCELLED_MESSAGE);
+      return;
     }
 
+    if (outcome.ok) {
+      pendingRef.current = null;
+      setHelperMessage(null);
+      setMissingType('none');
+      setPartialRecipient(undefined);
+      setPartialAmount(undefined);
+      setCompletedRecord(null);
+      setActiveIntent(outcome.intent);
+      setVoiceStatusText(`Đã hiểu yêu cầu: "${rawText.trim()}"`);
+      setStep('confirm');
+      speak(buildConfirmationSpeech(outcome.intent));
+      return;
+    }
+
+    // Thất bại khi đang ở màn xác nhận mà không phải yêu cầu mới dở dang:
+    // giữ nguyên thẻ xác nhận, nhắc cách trả lời.
+    if (
+      stage === 'confirm' &&
+      outcome.reason !== 'missing_amount' &&
+      outcome.reason !== 'missing_recipient'
+    ) {
+      const message = outcome.reason === 'unknown_intent' ? CONFIRM_STAGE_HINT : outcome.message;
+      setVoiceStatusText(message);
+      speak(message);
+      return;
+    }
+
+    if (stage === 'confirm') {
+      setStep('home');
+    }
+
+    setHelperMessage(outcome.message);
+    if (outcome.reason === 'missing_amount') {
+      pendingRef.current = {
+        recipient_id: outcome.partialRecipient?.id ?? null,
+        amount: null,
+      };
+      setMissingType('missing_amount');
+      setPartialRecipient(outcome.partialRecipient);
+      setPartialAmount(undefined);
+    } else if (outcome.reason === 'missing_recipient') {
+      pendingRef.current = {
+        recipient_id: null,
+        amount: outcome.partialAmount ?? null,
+      };
+      setMissingType('missing_recipient');
+      setPartialRecipient(undefined);
+      setPartialAmount(outcome.partialAmount);
+    } else {
+      setMissingType('other');
+      setPartialRecipient(undefined);
+      setPartialAmount(undefined);
+    }
+    speak(outcome.message);
+  };
+
+  const processCommand = async (rawText: string) => {
+    const text = rawText.trim();
+    const stage: IntentStage = step === 'confirm' && !completedRecord ? 'confirm' : 'home';
+    const intentAtRequest = activeIntent;
+    requestIdRef.current += 1;
+    const requestId = requestIdRef.current;
+
+    if (!text) {
+      setIsUnderstanding(false);
+      applyOutcome(parseUserCommand(rawText), rawText, stage, intentAtRequest);
+      return;
+    }
+
+    setIsUnderstanding(true);
+    let outcome: MappedIntentOutcome;
+    try {
+      const result = await understand(text, stage, pendingRef.current);
+      if (requestId !== requestIdRef.current) return;
+      outcome = mapIntentResult(result, text);
+    } catch {
+      if (requestId !== requestIdRef.current) return;
+      outcome = understandLocally(text, stage);
+    }
+
+    setIsUnderstanding(false);
+    applyOutcome(outcome, text, stage, intentAtRequest);
+  };
+
+  onTranscriptHandlerRef.current = (transcript: string) => {
+    setRecorderError(null);
     setCommandInput(transcript);
     setVoiceStatusText(`Đã nghe: "${transcript}"`);
-    processCommand(transcript);
+    void processCommand(transcript);
+  };
+
+  const isBusy = recorder.isProcessing || isUnderstanding;
+  const micListening = asrReady ? recorder.isRecording : isListening;
+
+  const startMic = () => {
+    if (isBusy) return;
+    setRecorderError(null);
+    clearSpeechError();
+    if (asrReady) {
+      stopSpeaking();
+      void recorder.start();
+    } else {
+      startListening();
+    }
+  };
+
+  const stopMic = () => {
+    if (asrReady) {
+      recorder.stop();
+    } else {
+      stopListening();
+    }
   };
 
   const handleToggleVoice = () => {
@@ -171,28 +331,30 @@ export function App() {
   const handleSelectSuggestion = (suggestion: QuickSuggestion) => {
     clearSpeechError();
     setCommandInput('');
-    processCommand(suggestion.command);
+    void processCommand(suggestion.command);
   };
 
   const handleQuickPickAmount = (amountText: string) => {
     if (!partialRecipient) return;
     const composed = `Chuyển cho ${partialRecipient.name} ${amountText}`;
     setCommandInput(composed);
-    processCommand(composed);
+    void processCommand(composed);
   };
 
   const handleQuickPickContact = (contact: Contact) => {
     const amountSuffix = partialAmount ? ` ${partialAmount}` : '';
     const composed = `Chuyển cho ${contact.name}${amountSuffix}`;
     setCommandInput(composed);
-    processCommand(composed);
+    void processCommand(composed);
   };
 
-  const activeStatusMessage = isListening
-    ? interimTranscript
-      ? `Đang nghe: "${interimTranscript}"`
-      : 'Bác cứ nói chậm rãi, con đang lắng nghe ạ.'
-    : voiceStatusText;
+  const activeStatusMessage = isBusy
+    ? 'Con đang xử lý, bác chờ một chút nhé.'
+    : micListening
+      ? !asrReady && interimTranscript
+        ? `Đang nghe: "${interimTranscript}"`
+        : 'Bác cứ nói chậm rãi, con đang lắng nghe ạ. Nói xong bác bấm nút lần nữa.'
+      : voiceStatusText;
 
   return (
     <PhoneFrame
@@ -214,7 +376,7 @@ export function App() {
                 setMissingType('none');
               }
             }}
-            onSubmit={processCommand}
+            onSubmit={(text) => void processCommand(text)}
             helperMessage={helperMessage}
             missingType={missingType}
             partialRecipient={partialRecipient}
@@ -224,16 +386,17 @@ export function App() {
           />
 
           <MicButton
-            isListening={isListening}
-            speechRecognitionSupported={speechRecognitionSupported}
+            isListening={micListening}
+            isProcessing={isBusy}
+            speechRecognitionSupported={asrReady || speechRecognitionSupported}
             statusMessage={activeStatusMessage}
-            speechError={speechError}
-            onStartListening={startListening}
-            onStopListening={stopListening}
+            speechError={recorderError ?? speechError}
+            onStartListening={startMic}
+            onStopListening={stopMic}
             onSimulatePhrase={(phrase) => {
               setCommandInput(phrase);
               setVoiceStatusText(`Đã nghe: "${phrase}"`);
-              processCommand(phrase);
+              void processCommand(phrase);
             }}
           />
 
@@ -244,15 +407,20 @@ export function App() {
           intent={activeIntent}
           completedRecord={completedRecord}
           insufficientBalance={activeIntent.amount > balance}
-          isListeningConfirm={isListening}
-          onConfirm={() => handleConfirmTransaction(activeIntent)}
+          isListeningConfirm={micListening}
+          isProcessing={isBusy}
+          onConfirm={() => {
+            invalidatePendingRequests();
+            cancelRecorder();
+            handleConfirmTransaction(activeIntent);
+          }}
           onReset={handleResetToHome}
           onReplayVoice={() => speak(buildConfirmationSpeech(activeIntent))}
           onToggleVoiceConfirm={() => {
-            if (isListening) {
-              stopListening();
+            if (micListening) {
+              stopMic();
             } else {
-              startListening();
+              startMic();
             }
           }}
         />

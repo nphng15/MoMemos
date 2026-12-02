@@ -135,28 +135,157 @@ export function findContactInCommand(rawInput: string): Contact | undefined {
   return bestContact;
 }
 
-export function isVoiceConfirmCommand(rawInput: string): boolean {
-  const normalized = normalizeVietnamese(rawInput);
-  return [
-    'dung roi',
-    'dung',
-    'xac nhan',
-    'dong y',
-    'ok',
-    'chuyen di',
-    'chuyen luon',
-    'duoc roi',
-    'uk',
-  ].some((phrase) => normalized === phrase || normalized.includes(phrase));
+// --- Voice confirm / cancel -------------------------------------------------
+// An toàn là trên hết: không bao giờ được coi một câu từ chối là xác nhận.
+// normalizeVietnamese() bỏ dấu nên "đúng" / "đừng" / "dừng" đều thành "dung";
+// vì vậy so khớp trên chữ CÓ DẤU (NFC, chữ thường) theo ranh giới từ. Dạng bỏ
+// dấu chỉ dùng cho những cụm không mơ hồ.
+
+function toVoiceTokens(rawInput: string): string[] {
+  return rawInput
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .split(' ')
+    .filter(Boolean);
+}
+
+function toAsciiTokens(rawInput: string): string[] {
+  return normalizeVietnamese(rawInput)
+    .replace(/[.,]/g, ' ')
+    .split(' ')
+    .filter(Boolean);
+}
+
+function containsPhrase(tokens: string[], phrase: string): boolean {
+  const padded = ` ${tokens.join(' ')} `;
+  return padded.includes(` ${phrase} `);
+}
+
+const CANCEL_PHRASES_ACCENTED = [
+  'huỷ',
+  'hủy',
+  'không',
+  'chưa',
+  'sai',
+  'đừng',
+  'dừng',
+  'khoan',
+  'chờ',
+  'đợi',
+  'thôi',
+  'sửa lại',
+  'quay lại',
+  'bỏ qua',
+  'làm lại',
+  'không phải',
+  'không đúng',
+  'chưa đúng',
+];
+
+// Bỏ dấu nhưng vẫn không mơ hồ (không trùng với từ xác nhận nào).
+const CANCEL_PHRASES_ASCII = [
+  'huy',
+  'khong',
+  'chua',
+  'sai',
+  'khoan',
+  'thoi',
+  'sua lai',
+  'quay lai',
+  'bo qua',
+  'lam lai',
+  'dung lai',
+  'cho da',
+  'doi da',
+  'cho chut',
+  'doi chut',
+];
+
+const CONFIRM_PHRASES_ACCENTED = [
+  'đúng rồi',
+  'đúng',
+  'xác nhận',
+  'đồng ý',
+  'ok',
+  'oke',
+  'okay',
+  'chuyển đi',
+  'chuyển luôn',
+  'được rồi',
+  'ừ',
+  'ừm',
+  'uk',
+  'vâng',
+];
+
+// Không có "dung"/"dung roi": bỏ dấu thì không phân biệt được với "dừng".
+const CONFIRM_PHRASES_ASCII = [
+  'xac nhan',
+  'dong y',
+  'ok',
+  'oke',
+  'okay',
+  'chuyen di',
+  'chuyen luon',
+  'duoc roi',
+  'uk',
+];
+
+// Từ đệm được phép đứng cạnh câu xác nhận ("Đúng rồi con ạ", "Ok chuyển luôn đi").
+const CONFIRM_FILLERS_ACCENTED = new Set([
+  'rồi', 'ạ', 'à', 'nhé', 'nha', 'nhá', 'đi', 'luôn', 'vậy', 'thế', 'đó', 'ấy',
+  'con', 'cháu', 'bác', 'em', 'anh', 'chị', 'mình', 'tôi', 'là', 'dạ', 'giúp',
+  'hộ', 'cho', 'momo',
+]);
+const CONFIRM_FILLERS_ASCII = new Set([
+  'roi', 'a', 'nhe', 'nha', 'di', 'luon', 'vay', 'the', 'do', 'ay', 'con', 'chau',
+  'bac', 'em', 'anh', 'chi', 'minh', 'toi', 'la', 'da', 'giup', 'ho', 'cho', 'momo',
+]);
+
+/**
+ * Câu chỉ gồm cụm xác nhận + từ đệm. "Đúng là Kiên nhưng 300 ngàn" KHÔNG phải
+ * xác nhận vì còn nội dung khác.
+ */
+function isOnlyConfirmation(
+  tokens: string[],
+  phrases: string[],
+  fillers: Set<string>
+): boolean {
+  const sorted = [...phrases].sort((a, b) => b.split(' ').length - a.split(' ').length);
+  let i = 0;
+  let matchedAny = false;
+  while (i < tokens.length) {
+    const phrase = sorted.find((p) => {
+      const parts = p.split(' ');
+      return parts.every((part, k) => tokens[i + k] === part);
+    });
+    if (phrase) {
+      matchedAny = true;
+      i += phrase.split(' ').length;
+      continue;
+    }
+    if (!fillers.has(tokens[i])) return false;
+    i += 1;
+  }
+  return matchedAny;
 }
 
 export function isVoiceCancelCommand(rawInput: string): boolean {
-  const normalized = normalizeVietnamese(rawInput);
-  return ['huy', 'khong', 'sua lai', 'quay lai', 'thoi', 'bo qua'].some(
-    (phrase) => normalized === phrase || normalized.includes(phrase)
-  );
+  const accented = toVoiceTokens(rawInput);
+  if (CANCEL_PHRASES_ACCENTED.some((p) => containsPhrase(accented, p))) return true;
+  const ascii = toAsciiTokens(rawInput);
+  return CANCEL_PHRASES_ASCII.some((p) => containsPhrase(ascii, p));
 }
 
+export function isVoiceConfirmCommand(rawInput: string): boolean {
+  if (isVoiceCancelCommand(rawInput)) return false;
+  return (
+    isOnlyConfirmation(toVoiceTokens(rawInput), CONFIRM_PHRASES_ACCENTED, CONFIRM_FILLERS_ACCENTED) ||
+    isOnlyConfirmation(toAsciiTokens(rawInput), CONFIRM_PHRASES_ASCII, CONFIRM_FILLERS_ASCII)
+  );
+}
 export function parseUserCommand(rawInput: string): CommandParseOutcome {
   const trimmed = rawInput.trim();
   if (!trimmed) {

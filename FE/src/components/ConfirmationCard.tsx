@@ -10,6 +10,7 @@ interface ConfirmationCardProps {
   onReset: () => void;
   onReplayVoice: () => void;
   onToggleVoiceConfirm: () => void;
+  isProcessing?: boolean;
 }
 
 export function ConfirmationCard({
@@ -21,6 +22,7 @@ export function ConfirmationCard({
   onReset,
   onReplayVoice,
   onToggleVoiceConfirm,
+  isProcessing = false,
 }: ConfirmationCardProps) {
   const amountText = formatCurrencyVND(intent.amount);
   const amountWords = numberToVietnameseWords(intent.amount);
@@ -122,17 +124,24 @@ export function ConfirmationCard({
                 <button
                   type="button"
                   onClick={onToggleVoiceConfirm}
-                  disabled={insufficientBalance}
-                  className={`min-h-12 px-3 rounded-full border font-label text-[14px] inline-flex items-center justify-center gap-1.5 transition-colors duration-state-change ease-state-change ${
+                  disabled={insufficientBalance || isProcessing}
+                  aria-busy={isProcessing}
+                  className={`min-h-12 px-3 rounded-full border font-label text-[14px] inline-flex items-center justify-center gap-1.5 transition-colors duration-state-change ease-state-change disabled:opacity-60 ${
                     isListeningConfirm
                       ? 'bg-light-error text-light-on-error border-light-error'
                       : 'bg-light-surface-variant text-light-primary border-light-primary hover:bg-light-surface-container'
                   }`}
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    {isListeningConfirm ? 'mic_off' : 'mic'}
+                    {isProcessing ? 'hourglass_top' : isListeningConfirm ? 'mic_off' : 'mic'}
                   </span>
-                  <span>{isListeningConfirm ? 'Đang nghe...' : 'Nói "Đúng rồi"'}</span>
+                  <span>
+                    {isProcessing
+                      ? 'Đang xử lý...'
+                      : isListeningConfirm
+                        ? 'Đang nghe...'
+                        : 'Nói "Đúng rồi"'}
+                  </span>
                 </button>
 
                 <button

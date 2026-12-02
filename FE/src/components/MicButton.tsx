@@ -9,6 +9,7 @@ interface MicButtonProps {
   onStartListening: () => void;
   onStopListening: () => void;
   onSimulatePhrase: (phrase: string) => void;
+  isProcessing?: boolean;
 }
 
 export function MicButton({
@@ -19,12 +20,13 @@ export function MicButton({
   onStartListening,
   onStopListening,
   onSimulatePhrase,
+  isProcessing = false,
 }: MicButtonProps) {
   const holdActiveRef = useRef(false);
   const holdStartedAtRef = useRef(0);
 
   const handlePointerDown = () => {
-    if (isListening) return;
+    if (isListening || isProcessing) return;
     holdActiveRef.current = true;
     holdStartedAtRef.current = Date.now();
     onStartListening();
@@ -40,6 +42,7 @@ export function MicButton({
   };
 
   const handleClick = () => {
+    if (isProcessing) return;
     if (isListening) {
       onStopListening();
     } else if (!holdActiveRef.current) {
@@ -74,7 +77,9 @@ export function MicButton({
         onPointerCancel={handlePointerUp}
         onClick={handleClick}
         aria-pressed={isListening}
-        className={`w-full min-h-[72px] py-2.5 px-4 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary active:scale-[0.99] ${
+        disabled={isProcessing}
+        aria-busy={isProcessing}
+        className={`w-full min-h-[72px] py-2.5 px-4 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary active:scale-[0.99] disabled:opacity-60 disabled:cursor-wait ${
           isListening
             ? 'bg-light-error text-light-on-error border-light-error'
             : 'bg-light-primary-container text-light-on-primary-container border-light-primary hover:bg-light-primary'
@@ -84,10 +89,10 @@ export function MicButton({
           className="material-symbols-outlined material-filled text-[28px]"
           aria-hidden="true"
         >
-          {isListening ? 'mic_off' : 'mic'}
+          {isProcessing ? 'hourglass_top' : isListening ? 'mic_off' : 'mic'}
         </span>
         <span className="font-label text-[18px] leading-6">
-          {isListening ? 'Đang nghe bác nói...' : 'Giữ để nói'}
+          {isProcessing ? 'Đang xử lý...' : isListening ? 'Đang nghe bác nói...' : 'Giữ để nói'}
         </span>
       </button>
 
