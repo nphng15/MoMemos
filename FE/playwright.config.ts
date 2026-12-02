@@ -62,7 +62,6 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      // node_modules/.bin có thể thiếu quyền chạy → gọi thẳng entry của Vite.
       command: 'node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5173 --strictPort',
       cwd: FE_DIR,
       url: 'http://127.0.0.1:5173',

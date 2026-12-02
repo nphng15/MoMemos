@@ -18,7 +18,7 @@ trap cleanup INT TERM EXIT
 (cd "$ROOT/BE" && exec uv run uvicorn app.main:app --host 127.0.0.1 --port 8000) &
 pids+=($!)
 
-# Gọi thẳng entry của Vite: node_modules/.bin có thể thiếu quyền chạy.
+# Gọi thẳng entry của Vite (không qua npm) để Ctrl+C dừng đúng tiến trình.
 (cd "$ROOT/FE" && exec node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5173) &
 pids+=($!)
 
