@@ -20,7 +20,11 @@ _FFMPEG_CMD = [
 
 
 class AudioDecodeError(Exception):
-    """Raised when the uploaded bytes cannot be decoded to audio."""
+    """Raised when the uploaded bytes cannot be decoded to audio (client problem: 400)."""
+
+
+class AudioToolError(Exception):
+    """Raised when ffmpeg itself is missing, not runnable or hangs (server problem: 503)."""
 
 
 def decode_audio(data: bytes) -> np.ndarray:
@@ -30,7 +34,7 @@ def decode_audio(data: bytes) -> np.ndarray:
     try:
         proc = subprocess.run(_FFMPEG_CMD, input=data, capture_output=True, timeout=30)
     except (OSError, subprocess.TimeoutExpired) as exc:
-        raise AudioDecodeError(f"ffmpeg failed: {exc}") from exc
+        raise AudioToolError(f"ffmpeg unavailable: {exc}") from exc
     if proc.returncode != 0:
         raise AudioDecodeError(f"ffmpeg exited with code {proc.returncode}")
     samples = np.frombuffer(proc.stdout, dtype=np.float32)
