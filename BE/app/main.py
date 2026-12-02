@@ -18,6 +18,7 @@ async def lifespan(app: FastAPI):
     # Honour a get_settings override so tests can point at a missing model dir and skip loading.
     settings = app.dependency_overrides.get(get_settings, get_settings)()
     load_asr(app, settings.asr_model_dir)
+    app.state.asr_save_dir = settings.asr_save_dir
     yield
 
 

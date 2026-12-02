@@ -1,4 +1,4 @@
-"""Offline Vietnamese speech recognition with sherpa-onnx (zipformer transducer, int8)."""
+"""Offline Vietnamese speech recognition with sherpa-onnx (zipformer transducer)."""
 
 import subprocess
 import threading
@@ -9,9 +9,8 @@ import sherpa_onnx
 
 SAMPLE_RATE = 16000
 MIN_SECONDS = 0.3
-DEFAULT_MODEL_DIR = (
-    Path(__file__).resolve().parent.parent / "models" / "sherpa-onnx-zipformer-vi-30M-int8-2026-02-09"
-)
+DEFAULT_MODEL_NAME = "sherpa-onnx-zipformer-vi-2025-04-20"
+DEFAULT_MODEL_DIR = Path(__file__).resolve().parent.parent / "models" / DEFAULT_MODEL_NAME
 
 _FFMPEG_CMD = [
     "ffmpeg", "-v", "quiet", "-i", "pipe:0",
@@ -43,16 +42,37 @@ def decode_audio(data: bytes) -> np.ndarray:
     return samples
 
 
+def _pick(model_dir: Path, part: str) -> str:
+    """Find <part>*.onnx, preferring the int8 variant when both exist."""
+    candidates = sorted(model_dir.glob(f"{part}*.onnx"))
+    int8 = [p for p in candidates if ".int8." in p.name]
+    chosen = int8 or candidates
+    if not chosen:
+        raise FileNotFoundError(f"no {part}*.onnx in {model_dir}")
+    return str(chosen[0])
+
+
+def resolve_model_files(model_dir: Path) -> dict[str, str]:
+    """Locate encoder/decoder/joiner/tokens in a sherpa-onnx transducer model directory.
+
+    Handles both release layouts: `encoder.int8.onnx` (30M int8) and
+    `encoder-epoch-12-avg-8.onnx` (2025-04-20 fp32).
+    """
+    model_dir = Path(model_dir)
+    tokens = model_dir / "tokens.txt"
+    files = {part: _pick(model_dir, part) for part in ("encoder", "decoder", "joiner")}
+    if not tokens.is_file():
+        raise FileNotFoundError(f"no tokens.txt in {model_dir}")
+    files["tokens"] = str(tokens)
+    return files
+
+
 class SherpaASR:
     """One shared recognizer; a lock serialises decoding (enough for a single-user demo)."""
 
     def __init__(self, model_dir: Path, num_threads: int = 4) -> None:
-        model_dir = Path(model_dir)
         self._recognizer = sherpa_onnx.OfflineRecognizer.from_transducer(
-            encoder=str(model_dir / "encoder.int8.onnx"),
-            decoder=str(model_dir / "decoder.onnx"),
-            joiner=str(model_dir / "joiner.int8.onnx"),
-            tokens=str(model_dir / "tokens.txt"),
+            **resolve_model_files(Path(model_dir)),
             num_threads=num_threads,
             decoding_method="greedy_search",
         )

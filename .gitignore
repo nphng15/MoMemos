@@ -10,3 +10,4 @@ Claude outputs/
 FE/test-results/
 FE/playwright-report/
 .playwright-mcp/
+BE/recordings/

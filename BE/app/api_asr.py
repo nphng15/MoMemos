@@ -1,8 +1,10 @@
 """POST /api/asr: audio upload -> Vietnamese transcript."""
 
+import json
 import logging
 import shutil
 import time
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, File, HTTPException, Request, UploadFile
@@ -40,6 +42,17 @@ def load_asr(app: FastAPI, model_dir: Path = DEFAULT_MODEL_DIR) -> None:
     logger.info("ASR model loaded from %s", model_dir)
 
 
+def _save_recording(save_dir: Path, data: bytes, filename: str | None, text: str, duration_ms: int) -> None:
+    """Keep the raw upload + transcript so models can be compared on real voices (ASR_SAVE_DIR)."""
+    save_dir.mkdir(parents=True, exist_ok=True)
+    suffix = Path(filename or "").suffix or ".webm"
+    name = datetime.now().strftime("%Y%m%d-%H%M%S-%f") + suffix
+    (save_dir / name).write_bytes(data)
+    entry = {"file": name, "text": text, "duration_ms": duration_ms}
+    with (save_dir / "transcripts.jsonl").open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
 def _decode_and_transcribe(asr: SherpaASR, data: bytes) -> str:
     return asr.transcribe(decode_audio(data))
 
@@ -61,4 +74,10 @@ async def transcribe_audio(request: Request, audio: UploadFile = File(...)) -> A
     except AudioDecodeError as exc:
         raise HTTPException(status_code=400, detail=f"Could not decode audio: {exc}") from exc
     duration_ms = int((time.perf_counter() - start) * 1000)
+    save_dir: Path | None = getattr(request.app.state, "asr_save_dir", None)
+    if save_dir is not None:
+        try:
+            _save_recording(Path(save_dir), data, audio.filename, text, duration_ms)
+        except OSError as exc:  # never break recognition because capture failed
+            logger.warning("Could not save recording: %s", exc)
     return ASRResponse(text=text, duration_ms=duration_ms)
