@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 from app.config import Settings, get_settings
@@ -7,7 +9,8 @@ from app.main import app, get_gemini
 @pytest.fixture
 def client():
     app.dependency_overrides[get_gemini] = lambda: None
-    app.dependency_overrides[get_settings] = lambda: Settings()
+    # Point ASR at a missing dir so these tests never load the model (asr_ready stays False).
+    app.dependency_overrides[get_settings] = lambda: Settings(asr_model_dir=Path('/nonexistent/asr-model'))
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
@@ -23,7 +26,7 @@ def test_health(client):
 
 
 def test_health_reports_gemini_configured(client):
-    app.dependency_overrides[get_settings] = lambda: Settings(gemini_api_key='test-placeholder')
+    app.dependency_overrides[get_settings] = lambda: Settings(gemini_api_key='test-placeholder', asr_model_dir=Path('/nonexistent/asr-model'))
     assert client.get('/api/health').json()['gemini_configured'] is True
 
 

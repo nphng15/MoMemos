@@ -3,6 +3,8 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import api_asr
+from app.api_asr import load_asr
 from app.config import Settings, get_settings
 from app.mock_data import BILLS, CONTACTS, USER
 from app.nlu import understand
@@ -13,7 +15,9 @@ from app.schemas import IntentRequest, IntentResult
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.gemini = None
-    app.state.asr_ready = getattr(app.state, 'asr_ready', False)
+    # Honour a get_settings override so tests can point at a missing model dir and skip loading.
+    settings = app.dependency_overrides.get(get_settings, get_settings)()
+    load_asr(app, settings.asr_model_dir)
     yield
 
 
@@ -24,6 +28,7 @@ app.add_middleware(
     allow_methods=['*'],
     allow_headers=['*'],
 )
+app.include_router(api_asr.router)
 
 
 def get_gemini(request: Request) -> GeminiNLU | None:
