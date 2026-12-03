@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup MoMo — Trợ lý giọng nói</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#efeff3;color:#25232a;font-family:Arial,sans-serif}
+.phone{width:min(390px,100%);height:min(844px,calc(100vh - 24px));min-height:700px;position:relative;display:flex;flex-direction:column;overflow:hidden;border:1px solid #dddde2;border-radius:30px;background:#fff;box-shadow:0 20px 60px #16131f2a}
+.top-area{flex:none;padding:0 16px 54px;background-color:#d8f68a;background-image:repeating-linear-gradient(174deg,transparent 0 14px,#ffffff40 15px 18px,transparent 19px 31px),linear-gradient(115deg,#dafa95,#c9ed69);border-radius:0 0 24px 24px}
+.status{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 7px;color:#121512;font-weight:700;font-size:14px}
+.top-row{display:flex;align-items:center;gap:10px}
+.search{height:54px;flex:1;min-width:0;padding:0 14px;display:flex;align-items:center;gap:10px;border:1px solid #f0edf0;border-radius:30px;background:#fff;color:#625f65;box-shadow:0 2px 7px #43521a12}
+.search-icon{font-size:25px;color:#df3b9b}.search-text{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-action{width:45px;height:45px;flex:none;position:relative;display:grid;place-items:center;border-radius:50%;background:#536b23;color:white;font-size:23px}
+.badge{position:absolute;right:-3px;top:-7px;min-width:21px;height:21px;padding:1px 5px;border:2px solid white;border-radius:20px;background:#ed3566;color:white;font-size:12px;font-weight:bold;text-align:center}
+.shortcuts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:20px -3px 0}
+.shortcut{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;color:#222}
+.shortcut-icon{width:55px;height:55px;display:grid;place-items:center;border-radius:19px;background:white;color:#db2990;font-size:26px;box-shadow:0 3px 8px #5b731a14}
+.shortcut-label{font-size:14px;font-weight:700;line-height:1.15}
+main{flex:1;min-height:0;overflow:auto;scrollbar-width:none;padding:0 13px 84px}
+main::-webkit-scrollbar{display:none}
+.accounts{position:relative;margin-top:-37px;overflow:hidden;padding:15px 11px 10px;border:1px solid #f0edf0;border-radius:22px;background:#fff;box-shadow:0 9px 25px #302d3513}
+.account-track{display:flex;overflow-x:auto;scrollbar-width:none}
+.account-track::-webkit-scrollbar{display:none}
+.account{flex:0 0 33.333%;min-width:0;padding:3px 9px;border-right:1px solid #e4e1e5}
+.account:last-child{border:0}
+.account-name{min-height:34px;margin:0 0 4px;color:#6b666d;font-size:13px;line-height:1.2}
+.account-value{margin:0;color:#262329;font-size:16px;font-weight:700;white-space:nowrap}
+.pink{color:#d93491}.orange{color:#e8842c}
+.financial{margin-top:13px;padding:13px 12px;display:flex;align-items:center;gap:10px;border-radius:15px;background:#f0f6ff;color:#1681ce;font-size:15px;font-weight:700}
+.financial-icon{font-size:24px}.chevron{margin-left:auto;font-size:25px}
+.voice-card{margin-top:13px;padding:12px 13px;display:flex;align-items:center;gap:11px;border:1px solid #f0c8df;border-radius:18px;background:linear-gradient(105deg,#fff2f9,#fffafd)}
+.voice-mic{width:52px;height:52px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:#d92c92;color:#fff;font-size:24px;box-shadow:0 4px 10px #c62c8733}
+.voice-copy{min-width:0;flex:1}.voice-title{margin:0 0 3px;color:#9f1768;font-size:15px;font-weight:700}.voice-desc{margin:0;color:#625b63;font-size:12px;line-height:1.25}
+.voice-example{margin-top:6px;color:#9c5a7e;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.section-title{margin:20px 3px 10px;color:#29262c;font-size:18px;font-weight:700}
+.services{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px 4px}
+.service{min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.service-icon{width:44px;height:44px;display:grid;place-items:center;color:var(--icon,#d92c92);font-size:26px}
+.service-label{min-height:30px;color:#28252b;font-size:12px;line-height:1.25}
+.recommendations{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px}
+.recommendations::-webkit-scrollbar{display:none}
+.recommend{flex:0 0 91px;text-align:center;color:#37333a;font-size:11px;line-height:1.25}
+.recommend-icon{height:48px;display:grid;place-items:center;color:var(--icon,#25a8b8);font-size:27px}
+.disclaimer{margin:16px 5px 0;color:#87818a;font-size:10px;text-align:center}
+nav{position:absolute;right:0;bottom:0;left:0;height:77px;padding:7px 7px 5px;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;background:#fff;border-top:1px solid #eeeaf0}
+.nav-item{height:55px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#9da1a4;font-size:11px}
+.nav-icon{font-size:21px;line-height:1}
+.nav-item.active{color:#d72d91}
+.nav-item.qr{height:74px;justify-content:flex-start;transform:translateY(-8px);color:#d72d91}
+.qr-button{width:64px;height:64px;margin-bottom:1px;display:grid;place-items:center;border:5px solid #f8d6e9;border-radius:50%;background:#dc3296;color:white;font-size:27px;box-shadow:0 3px 10px #8e286044}
+.qr-label{padding:3px 7px;border-radius:99px;background:#d72d91;color:white;white-space:nowrap}
+@media(max-width:430px){body{padding:0;background:#fff}.phone{width:100%;height:100dvh;min-height:680px;border:0;border-radius:0;box-shadow:none}}
+@media(max-height:740px){.phone{height:100dvh;min-height:0}.top-area{padding-bottom:47px}.shortcuts{margin-top:15px}.accounts{padding-top:11px}.financial{margin-top:9px;padding:10px}.voice-card{margin-top:9px}}
+</style>
+</head>
+<body>
+<div class="phone" aria-label="Mockup tĩnh màn hình chính MoMo có trợ lý giọng nói">
+<div class="top-area">
+<div class="status"><span>20:01</span><span>●●●　◉　▰ 12</span></div>
+<div class="top-row">
+<div class="search"><span class="search-icon">⌕</span><span class="search-text">MoMo mới - Trợ thủ Tài chính</span></div>
+<div class="top-action" aria-label="Thông báo">♧<span class="badge">44</span></div>
+<div class="top-action" aria-label="Tin nhắn">▤</div>
+</div>
+<div class="shortcuts">
+<div class="shortcut"><span class="shortcut-icon">⇥</span><span class="shortcut-label">Nạp/Rút</span></div>
+<div class="shortcut"><span class="shortcut-icon">＄</span><span class="shortcut-label">Nhận tiền</span></div>
+<div class="shortcut"><span class="shortcut-icon">▦</span><span class="shortcut-label">QR Thanh toán</span></div>
+<div class="shortcut"><span class="shortcut-icon">▱</span><span class="shortcut-label">Ví tiện ích</span></div>
+</div>
+</div>
+<main>
+<section class="accounts" aria-label="Ví và tài chính">
+<div class="account-track">
+<div class="account"><p class="account-name">Ví MoMo　●</p><p class="account-value">2.450.000đ　›</p></div>
+<div class="account"><p class="account-name">Ví Trả Sau　💳</p><p class="account-value pink">Dự phòng 10Tr</p></div>
+<div class="account"><p class="account-name">Túi Thần Tài　🧧</p><p class="account-value orange">Mở Túi ngay</p></div>
+</div>
+<div class="financial"><span class="financial-icon">♧</span><span>Trung Tâm Tài Chính của bạn</span><span class="chevron">›</span></div>
+</section>
+<section class="voice-card" aria-label="Trợ lý giọng nói">
+<div class="voice-mic" role="img" aria-label="Nút micro minh họa">🎙</div>
+<div class="voice-copy"><p class="voice-title">Trợ lý MoMo</p><p class="voice-desc">Chạm để nói điều bác cần</p><div class="voice-example">Ví dụ: “Chuyển tiền cho con”</div></div>
+</section>
+<section aria-labelledby="services-title">
+<h2 class="section-title" id="services-title">Dịch vụ</h2>
+<div class="services">
+<div class="service"><span class="service-icon" style="--icon:#e6324f">＄</span><span class="service-label">Chuyển tiền</span></div>
+<div class="service"><span class="service-icon" style="--icon:#188bd0">▤</span><span class="service-label">Chuyển tiền Ngân hàng</span></div>
+<div class="service"><span class="service-icon" style="--icon:#20b7a8">▥</span><span class="service-label">Thanh toán hóa đơn</span></div>
+<div class="service"><span class="service-icon" style="--icon:#168dd0">▣</span><span class="service-label">Nạp tiền điện thoại</span></div>
+<div class="service"><span class="service-icon" style="--icon:#d93b9c">♧</span><span class="service-label">Quỹ</span></div>
+<div class="service"><span class="service-icon" style="--icon:#f19712">🧧</span><span class="service-label">Túi Thần Tài</span></div>
+<div class="service"><span class="service-icon" style="--icon:#cf328b">▣</span><span class="service-label">Ví Trả Sau</span></div>
+<div class="service"><span class="service-icon" style="--icon:#df8718">⌂</span><span class="service-label">Thanh toán khoản vay</span></div>
+<div class="service"><span class="service-icon" style="--icon:#75842d">▣</span><span class="service-label">Mua vé xem phim</span></div>
+<div class="service"><span class="service-icon" style="--icon:#168bd0">▥</span><span class="service-label">Du lịch - Đi lại</span></div>
+<div class="service"><span class="service-icon" style="--icon:#aeb2b5">◇</span><span class="service-label">Xem thêm dịch vụ</span></div>
+</div>
+</section>
+<h2 class="section-title">MoMo đề xuất</h2>
+<div class="recommendations">
+<div class="recommend"><span class="recommend-icon" style="--icon:#21b8ae">▣</span>Quản lý chi tiêu</div>
+<div class="recommend"><span class="recommend-icon" style="--icon:#168bd0">▤</span>Tra cứu phạt nguội</div>
+<div class="recommend"><span class="recommend-icon" style="--icon:#52a8cc">◇</span>Chứng khoán</div>
+<div class="recommend"><span class="recommend-icon" style="--icon:#e79318">♧</span>Vay Nhanh</div>
+<div class="recommend"><span class="recommend-icon" style="--icon:#168bd0">▤</span>Nộp phạt giao thông</div>
+</div>
+<p class="disclaimer">Mockup tĩnh để minh họa tính năng, không phải giao diện chính thức MoMo.</p>
+</main>
+<nav aria-label="Điều hướng chính">
+<div class="nav-item active"><span class="nav-icon">▣</span><span>MoMo</span></div>
+<div class="nav-item"><span class="nav-icon">▧</span><span>Ưu đãi</span></div>
+<div class="nav-item qr"><span class="qr-button">▦</span><span class="qr-label">Mã QR MoMo</span></div>
+<div class="nav-item"><span class="nav-icon">▤</span><span>Giao dịch</span></div>
+<div class="nav-item"><span class="nav-icon">◉</span><span>Tôi</span></div>
+</nav>
+</div>
+</body>
+</html>
