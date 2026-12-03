@@ -63,7 +63,7 @@ describe('mapIntentResult', () => {
       intent: {
         action: 'topup',
         actionLabel: 'Nạp tiền điện thoại',
-        recipientName: 'Số của bác (Viettel)',
+        recipientName: 'Số của tôi (Viettel)',
         recipientPhoneOrCode: '0912 ••• 889',
         amount: 100000,
       },

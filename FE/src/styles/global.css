@@ -20,3 +20,42 @@
 .material-filled {
   font-variation-settings: 'FILL' 1;
 }
+
+/* Chuyển trang: nội dung màn mới trượt từ phải sang trái, khung điện thoại đứng yên.
+   Bảng trượt (role=dialog) và lớp phủ không áp dụng. */
+@keyframes page-slide-in {
+  from {
+    transform: translateX(100%);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.page-in > :not([role='dialog']):not([aria-hidden='true']) {
+  animation: page-slide-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes page-slide-back {
+  from {
+    transform: translateX(-100%);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* Quay lại màn trước: trượt từ trái sang phải. */
+[data-nav='back'] .page-in > :not([role='dialog']):not([aria-hidden='true']) {
+  animation-name: page-slide-back;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-in > * {
+    animation: none !important;
+  }
+}

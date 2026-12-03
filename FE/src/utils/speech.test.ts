@@ -16,7 +16,7 @@ describe('buildConfirmationSpeech', () => {
 
   it('thiếu số dư → nói rõ số dư không đủ, không mời nói "Đúng rồi"', () => {
     const s = buildConfirmationSpeech({ ...transfer, amount: 3_000_000 }, 2_450_000);
-    expect(s).toBe('Số dư của bác không đủ để chuyển ba triệu đồng. Bác nói Hủy để làm lại nhé.');
+    expect(s).toBe('Số dư không đủ để chuyển ba triệu đồng. Nói Hủy để làm lại.');
     expect(s).not.toContain('Đúng rồi');
   });
 

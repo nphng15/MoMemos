@@ -3,7 +3,7 @@ import type { Contact, ParsedIntent, QuickSuggestion, UtilityBill } from '../typ
 export const INITIAL_BALANCE = 2_450_000;
 
 export const USER_PROFILE = {
-  displayName: 'Bác Nguyễn Văn Hùng',
+  displayName: 'Nguyễn Văn Hùng',
   greeting: 'Chào buổi sáng!',
   phone: '0912 ••• 889',
   carrier: 'Viettel',
@@ -77,13 +77,13 @@ export const QUICK_SUGGESTIONS: QuickSuggestion[] = [
     id: 'sug-electric',
     title: 'Đóng tiền điện',
     subtitle: 'Hóa đơn tháng này • 685.000đ',
-    command: 'Đóng tiền điện tháng này giúp bác',
+    command: 'Đóng tiền điện tháng này',
     icon: 'electric',
   },
   {
     id: 'sug-topup',
     title: 'Nạp điện thoại',
-    subtitle: 'Số của bác • 100.000đ',
+    subtitle: 'Số của tôi • 100.000đ',
     command: 'Nạp điện thoại 100 ngàn',
     icon: 'topup',
   },
@@ -104,6 +104,6 @@ export const DEFAULT_INTENT: ParsedIntent = {
 export const DEMO_VOICE_PHRASES: string[] = [
   'Chuyển cho con trai Kiên 500 ngàn',
   'Gửi thằng Út 200k',
-  'Đóng tiền điện tháng này giúp bác',
+  'Đóng tiền điện tháng này',
   'Nạp điện thoại 100 ngàn',
 ];

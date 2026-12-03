@@ -1,4 +1,4 @@
-USER = {'displayName': 'Bác Nguyễn Văn Hùng', 'greeting': 'Chào buổi sáng!', 'phone': '0912 ••• 889', 'carrier': 'Viettel'}
+USER = {'displayName': 'Nguyễn Văn Hùng', 'greeting': 'Chào buổi sáng!', 'phone': '0912 ••• 889', 'carrier': 'Viettel'}
 CONTACTS = [
     {'id': 'contact-kien', 'name': 'Con trai Kiên', 'relationship': 'Con trai', 'aliases': ['kien', 'con trai kien', 'con trai', 'anh kien', 'be kien'], 'phone': '0908 ••• 412', 'avatarEmoji': '👨'},
     {'id': 'contact-ut', 'name': 'Thằng Út (Minh Quân)', 'relationship': 'Thằng Út', 'aliases': ['ut', 'thang ut', 'quan', 'em ut', 'con ut'], 'phone': '0987 ••• 321', 'avatarEmoji': '🧑'},

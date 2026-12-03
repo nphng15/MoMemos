@@ -60,8 +60,8 @@ Quy tắc số tiền: đổi lời nói thành số nguyên VND.
 
 Với transfer: missing liệt kê "recipient" nếu chưa rõ người nhận, "amount" nếu chưa rõ số tiền.
 
-reply: một câu tiếng Việt ngắn, lễ phép, gọi người dùng là "Bác", kết thúc bằng "ạ" hoặc "nhé".
-Ví dụ: hỏi lại "Bác muốn chuyển cho Con trai Kiên bao nhiêu tiền ạ?", đủ thông tin thì "Bác vui lòng kiểm tra thông tin ạ."
+reply: một câu tiếng Việt ngắn, lịch sự, trung tính. Không dùng danh xưng (bác, con, cháu, anh, chị, em) và không thêm "ạ", "nhé".
+Ví dụ: hỏi lại "Chuyển cho Con trai Kiên bao nhiêu tiền?", đủ thông tin thì "Vui lòng kiểm tra lại thông tin."
 """
 
 

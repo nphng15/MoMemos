@@ -8,10 +8,10 @@ export type MappedIntentOutcome = CommandParseOutcome | { ok: 'confirm' } | { ok
 
 const DEFAULT_TOPUP_AMOUNT = 100_000;
 
-export const CONFIRM_STAGE_HINT = 'Bác nói "Đúng rồi" để chuyển, hoặc "Hủy" để làm lại ạ.';
+export const CONFIRM_STAGE_HINT = 'Nói "Đúng rồi" để chuyển, hoặc "Hủy" để làm lại.';
 
 const UNKNOWN_MESSAGE =
-  'Bác thử nói hoặc gõ ngắn gọn như: "Chuyển cho con trai Kiên 500 ngàn", "Đóng tiền điện" hoặc "Nạp điện thoại 100 ngàn".';
+  'Hãy thử nói ngắn gọn, ví dụ: "Chuyển cho con trai Kiên 500 ngàn", "Đóng tiền điện" hoặc "Nạp điện thoại 100 ngàn".';
 
 function positiveAmount(amount: number | null): number | null {
   return typeof amount === 'number' && Number.isFinite(amount) && amount > 0 ? amount : null;
@@ -69,7 +69,7 @@ export function mapIntentResult(res: IntentResult, rawText: string): MappedInten
         intent: {
           action: 'topup',
           actionLabel: 'Nạp tiền điện thoại',
-          recipientName: `Số của bác (${USER_PROFILE.carrier})`,
+          recipientName: `Số của tôi (${USER_PROFILE.carrier})`,
           recipientSubLabel: USER_PROFILE.displayName,
           recipientPhoneOrCode: USER_PROFILE.phone,
           amount: amount ?? DEFAULT_TOPUP_AMOUNT,
@@ -89,7 +89,7 @@ export function mapIntentResult(res: IntentResult, rawText: string): MappedInten
           ok: false,
           reason: 'missing_recipient',
           message:
-            res.reply || 'Bác muốn chuyển tiền cho ai ạ? Bác chọn nhanh người thân bên dưới nhé.',
+            res.reply || 'Chuyển tiền cho ai? Chọn nhanh người thân bên dưới.',
           rawCommand: trimmed,
           partialAmount: amount ?? undefined,
         };
@@ -99,7 +99,7 @@ export function mapIntentResult(res: IntentResult, rawText: string): MappedInten
         return {
           ok: false,
           reason: 'missing_amount',
-          message: res.reply || `Bác muốn chuyển cho ${contact.name} bao nhiêu tiền ạ?`,
+          message: res.reply || `Chuyển cho ${contact.name} bao nhiêu tiền?`,
           rawCommand: trimmed,
           partialRecipient: contact,
         };

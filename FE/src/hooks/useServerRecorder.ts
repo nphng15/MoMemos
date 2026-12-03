@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AsrError, transcribe } from '../api/assistantApi';
+import { partialAudioToSend } from '../utils/livePartial';
 
 export type ServerRecorderErrorKind = 'empty' | 'unavailable' | 'mic';
 
@@ -10,15 +11,18 @@ export interface UseServerRecorderOptions {
 
 const MAX_RECORDING_MS = 8_000;
 const PREFERRED_MIME = 'audio/webm;codecs=opus';
+// Lấy dữ liệu ghi âm mỗi 500 ms; cứ ~1 s gửi phần đã ghi để hiện chữ tạm thời.
+const CHUNK_MS = 500;
+const PARTIAL_EVERY_MS = 1_000;
 
-export const EMPTY_TRANSCRIPT_MESSAGE = 'Chưa nghe rõ, bác bấm Micro và nói lại nhé.';
+export const EMPTY_TRANSCRIPT_MESSAGE = 'Chưa nghe rõ. Bấm Micro và nói lại.';
 export const ASR_UNAVAILABLE_MESSAGE =
-  'Máy chủ nhận giọng nói đang bận. Bác bấm Micro và nói lại nhé, con sẽ nghe trực tiếp.';
-export const MIC_DENIED_MESSAGE = 'Bác hãy cho phép trình duyệt dùng Micro để nói nhé.';
+  'Máy chủ nhận giọng nói đang bận. Bấm Micro và nói lại để dùng nhận giọng nói trên máy.';
+export const MIC_DENIED_MESSAGE = 'Hãy cho phép trình duyệt dùng Micro để nói.';
 export const MIC_NOT_FOUND_MESSAGE =
-  'Không tìm thấy Micro trên máy. Bác kiểm tra Micro hoặc gõ chữ / bấm nút gợi ý nhé.';
-export const MIC_BUSY_MESSAGE = 'Micro đang bị ứng dụng khác dùng. Bác thử lại sau nhé.';
-export const MIC_GENERIC_MESSAGE = 'Không bật được Micro. Bác thử lại nhé.';
+  'Không tìm thấy Micro trên máy. Kiểm tra Micro hoặc chọn dịch vụ có sẵn.';
+export const MIC_BUSY_MESSAGE = 'Micro đang được ứng dụng khác sử dụng. Vui lòng thử lại sau.';
+export const MIC_GENERIC_MESSAGE = 'Không bật được Micro. Vui lòng thử lại.';
 
 /** Đổi lỗi getUserMedia thành câu nhắc phù hợp (theo err.name). */
 export function micErrorMessage(err: unknown): string {
@@ -50,6 +54,8 @@ export function useServerRecorder({ onTranscript, onError }: UseServerRecorderOp
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
+  /** Chữ tạm thời trong lúc đang nói (live text). */
+  const [partialTranscript, setPartialTranscript] = useState('');
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -59,6 +65,9 @@ export function useServerRecorder({ onTranscript, onError }: UseServerRecorderOp
   const stopRequestedRef = useRef(false);
   const generationRef = useRef(0);
   const processingRef = useRef(false);
+  const partialTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const partialInFlightRef = useRef(false);
+  const partialSentCountRef = useRef(0);
 
   const onTranscriptRef = useRef(onTranscript);
   const onErrorRef = useRef(onError);
@@ -69,6 +78,13 @@ export function useServerRecorder({ onTranscript, onError }: UseServerRecorderOp
     if (timerRef.current !== null) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
+    }
+  };
+
+  const clearPartialTimer = () => {
+    if (partialTimerRef.current !== null) {
+      clearInterval(partialTimerRef.current);
+      partialTimerRef.current = null;
     }
   };
 
@@ -102,6 +118,7 @@ export function useServerRecorder({ onTranscript, onError }: UseServerRecorderOp
     try {
       const text = await transcribe(blob);
       if (generation !== generationRef.current) return;
+      setPartialTranscript('');
       if (!text) {
         onErrorRef.current(EMPTY_TRANSCRIPT_MESSAGE, 'empty');
       } else {
@@ -174,6 +191,9 @@ export function useServerRecorder({ onTranscript, onError }: UseServerRecorderOp
 
     streamRef.current = stream;
     chunksRef.current = [];
+    partialSentCountRef.current = 0;
+    partialInFlightRef.current = false;
+    setPartialTranscript('');
 
     recorder.ondataavailable = (event: BlobEvent) => {
       if (event.data && event.data.size > 0) {
@@ -183,6 +203,7 @@ export function useServerRecorder({ onTranscript, onError }: UseServerRecorderOp
 
     recorder.onstop = () => {
       clearTimer();
+      clearPartialTimer();
       releaseStream();
       recorderRef.current = null;
       setIsRecording(false);
@@ -196,7 +217,7 @@ export function useServerRecorder({ onTranscript, onError }: UseServerRecorderOp
 
     recorderRef.current = recorder;
     try {
-      recorder.start();
+      recorder.start(CHUNK_MS);
     } catch {
       recorderRef.current = null;
       releaseStream();
@@ -211,6 +232,31 @@ export function useServerRecorder({ onTranscript, onError }: UseServerRecorderOp
     setIsStarting(false);
     timerRef.current = setTimeout(() => stop(), MAX_RECORDING_MS);
 
+    // Chữ tạm thời: lỗi ở đây bỏ qua, kết quả cuối vẫn lấy từ bản ghi đầy đủ.
+    partialTimerRef.current = setInterval(() => {
+      if (recorderRef.current !== recorder) return;
+      const chunks = chunksRef.current.slice();
+      const blob = partialAudioToSend(
+        chunks,
+        partialSentCountRef.current,
+        partialInFlightRef.current,
+        recorder.mimeType || mimeType || 'audio/webm'
+      );
+      if (!blob) return;
+      partialSentCountRef.current = chunks.length;
+      partialInFlightRef.current = true;
+      transcribe(blob)
+        .then((text) => {
+          // Bỏ kết quả về muộn (đã huỷ, hoặc đã có kết quả cuối).
+          if (generation !== generationRef.current || recorderRef.current !== recorder) return;
+          if (text) setPartialTranscript(text);
+        })
+        .catch(() => {})
+        .finally(() => {
+          partialInFlightRef.current = false;
+        });
+    }, PARTIAL_EVERY_MS);
+
     if (stopRequestedRef.current) {
       stopRequestedRef.current = false;
       stop();
@@ -219,6 +265,8 @@ export function useServerRecorder({ onTranscript, onError }: UseServerRecorderOp
 
   const cancel = useCallback(() => {
     generationRef.current += 1;
+    clearPartialTimer();
+    setPartialTranscript('');
     stopRequestedRef.current = false;
     clearTimer();
     const recorder = recorderRef.current;
@@ -238,5 +286,5 @@ export function useServerRecorder({ onTranscript, onError }: UseServerRecorderOp
 
   useEffect(() => cancel, [cancel]);
 
-  return { isRecording, isStarting, isProcessing, start, stop, cancel };
+  return { isRecording, isStarting, isProcessing, partialTranscript, start, stop, cancel };
 }

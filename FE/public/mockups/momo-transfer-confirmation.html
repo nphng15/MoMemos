@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fcebf4"><title>Mockup MoMo — Thanh toán an toàn</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:#efeff3;color:#25232a;font-family:Arial,sans-serif}
+.phone{width:min(390px,100%);height:min(844px,calc(100vh - 24px));min-height:700px;position:relative;display:flex;flex-direction:column;overflow:hidden;border:1px solid #dddde2;border-radius:30px;background:#f3f3f7;box-shadow:0 20px 60px #16131f2a}
+.top{flex:none;padding:0 17px 18px;background-color:#fdebf4;background-image:repeating-linear-gradient(174deg,transparent 0 13px,#ffffff75 14px 17px,transparent 18px 29px)}
+.status{height:36px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:700}
+.title-row{height:54px;display:flex;align-items:center;gap:13px}.back{width:40px;height:40px;border:1px solid #e9dfe5;border-radius:50%;display:grid;place-items:center;background:#fff;font-size:23px;color:#38343a}.title{font-size:20px;font-weight:700;margin:0}
+main{flex:1;min-height:0;overflow:auto;scrollbar-width:none;padding:0 13px 188px;margin-top:-1px}main::-webkit-scrollbar{display:none}
+.card{background:#fff;border:1px solid #f0edf0;border-radius:20px;box-shadow:0 5px 16px #29212d0c}
+.summary{position:relative;margin-top:0;padding:17px 15px 13px}.summary:before{content:"";position:absolute;left:10px;right:10px;top:-1px;height:7px;background:radial-gradient(circle at 7px 0,transparent 7px,#fff 7.5px) 0 0/28px 9px repeat-x}
+.recipient{display:flex;align-items:center;gap:12px;padding:5px 0 14px;border-bottom:1px dashed #ddd9df}.bank-logo{width:48px;height:48px;border:1px solid #ece9ed;border-radius:50%;display:grid;place-items:center;color:#168c55;font-size:24px;font-weight:700}.recipient-name{margin:0 0 4px;font-size:15px;font-weight:800;line-height:1.2}.recipient-bank{margin:0;font-size:14px;color:#3c3840}
+.details{padding-top:9px}.detail{display:grid;grid-template-columns:100px 1fr;gap:8px;padding:9px 0;align-items:start}.label{font-size:14px;color:#817b83}.value{text-align:right;font-size:15px;line-height:1.35;font-weight:700;color:#302d33}.note-value{max-width:200px;justify-self:end}
+.voice-row{margin:10px 0;padding:10px 12px;display:flex;align-items:center;gap:10px;border:1px solid #f1c8df;border-radius:16px;background:#fff7fb}.voice-icon{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:#d92c92;color:white;font-size:20px}.voice-copy{min-width:0;flex:1}.voice-title{margin:0 0 3px;color:#9f1768;font-size:13px;font-weight:700}.voice-hint{margin:0;color:#6e626a;font-size:11px;line-height:1.25}.voice-button{padding:8px 10px;border:0;border-radius:99px;background:#f5d8e8;color:#94145f;font-size:12px;font-weight:700;white-space:nowrap}
+.offer{height:58px;margin-bottom:12px;padding:0 14px;display:flex;align-items:center;gap:10px}.offer-icon{color:#edaa1d;font-size:22px}.offer-name{font-size:15px;font-weight:700}.offer-prompt{margin-left:auto;color:#77727a;font-size:13px}.arrow{font-size:22px}
+.sources{padding:15px 13px 12px}.source-title{display:flex;align-items:center;gap:8px;margin:0 0 11px;font-size:16px;font-weight:700}.source{height:62px;margin:8px 0;padding:8px 12px;display:flex;align-items:center;gap:10px;border:1px solid #dcd9df;border-radius:17px;background:#fff}.source-logo{width:32px;height:32px;display:grid;place-items:center;color:#188c58;font-size:19px}.source-info{flex:1;min-width:0}.source-name{margin:0 0 2px;color:#8c858d;font-size:13px}.source-balance{margin:0;font-size:15px;font-weight:700}.radio{width:23px;height:23px;border:2px solid #95929a;border-radius:50%}.radio.selected{border:6px solid #d92c92}.linked{margin-top:9px;height:57px;border-top:1px solid #efedf0;display:flex;align-items:center;gap:9px;color:#333;font-size:14px;font-weight:700}.banks{margin-left:auto;color:#2586be;font-size:12px}.warning{padding:11px 12px;border:1px solid #f4d969;border-radius:13px;background:#fffbea;color:#55504a;font-size:12px;line-height:1.35;display:flex;align-items:center;gap:8px}.warning-icon{color:#d94a2e;font-size:18px}
+.paybar{position:absolute;right:0;bottom:0;left:0;padding:10px 13px 23px;background:#fff;border-top:1px solid #e9e6eb;box-shadow:0 -5px 18px #29212d0b}.total{display:flex;align-items:center;justify-content:space-between;margin:8px 0 12px}.total-label{font-size:14px;color:#6c666e}.total-value{font-size:26px;font-weight:800}.confirm{width:100%;height:62px;border:0;border-radius:16px;background:#e72e98;color:#fff;font-size:19px;font-weight:800;box-shadow:0 4px 0 #bf247d}.home-indicator{width:108px;height:5px;margin:17px auto 0;border-radius:99px;background:#111}
+.caption{margin:10px 0 0;color:#88818a;text-align:center;font-size:10px}
+@media(max-width:430px){body{padding:0;background:#f3f3f7}.phone{width:100%;height:100dvh;min-height:680px;border:0;border-radius:0;box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="phone" aria-label="Mockup tĩnh màn hình Thanh toán an toàn MoMo">
+<div class="top"><div class="status"><span>20:02</span><span>●●●　◉　▰ 10</span></div><div class="title-row"><span class="back" aria-hidden="true">←</span><h1 class="title">Thanh toán an toàn</h1></div></div>
+<main>
+<section class="card summary" aria-label="Thông tin giao dịch">
+<div class="recipient"><div class="bank-logo" aria-hidden="true">V</div><div><p class="recipient-name">PHẠM VĂN THÀNH PHIÊN</p><p class="recipient-bank">Vietcombank - 1031055092</p></div></div>
+<div class="details"><div class="detail"><span class="label">Số tiền</span><span class="value">50.000đ</span></div><div class="detail"><span class="label">Tin nhắn</span><span class="value note-value">TRAN NAM PHONG chuyển tiền qua MoMo</span></div><div class="detail"><span class="label">Phí giao dịch</span><span class="value">Miễn phí</span></div></div>
+</section>
+<section class="voice-row" aria-label="Tính năng trợ lý giọng nói"><span class="voice-icon" aria-hidden="true">🎙</span><div class="voice-copy"><p class="voice-title">Trợ lý MoMo</p><p class="voice-hint">Nói để đọc lại hoặc sửa giao dịch</p></div><span class="voice-button">Nói</span></section>
+<section class="card offer"><span class="offer-icon">％</span><span class="offer-name">Ưu đãi</span><span class="offer-prompt">Chọn hoặc nhập mã</span><span class="arrow">›</span></section>
+<section class="card sources" aria-label="Chọn nguồn tiền"><h2 class="source-title">Trả ngay　<span aria-hidden="true">◉</span></h2>
+<div class="source"><span class="source-logo">V</span><div class="source-info"><p class="source-name">VCB</p><p class="source-balance">734.280đ</p></div><span class="radio"></span></div>
+<div class="source"><span class="source-logo" style="color:#d92c92">M</span><div class="source-info"><p class="source-name">Ví MoMo</p><p class="source-balance">0đ</p></div><span class="radio"></span></div>
+<div class="source"><span class="source-logo" style="color:#d92c92">♧</span><div class="source-info"><p class="source-name">Quỹ đi chơi</p><p class="source-balance">0đ</p></div><span class="radio"></span></div>
+<div class="linked"><span style="color:#d92c92;font-size:22px">＋</span><span>Ngân hàng liên kết</span><span class="banks">BIDV　+37</span><span class="arrow">›</span></div>
+</section>
+<p class="caption">Mockup tĩnh — nút và lựa chọn chỉ minh họa</p>
+</main>
+<div class="paybar"><div class="warning"><span class="warning-icon">⚠</span><span>Vui lòng chọn nguồn tiền trước khi thanh toán.</span></div><div class="total"><span class="total-label">Tổng tiền</span><span class="total-value">50.000đ</span></div><button class="confirm" type="button">▣　Xác nhận</button><div class="home-indicator"></div></div>
+</div>
+</body>
+</html>
