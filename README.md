@@ -1,6 +1,15 @@
-# MoMo Trợ Lý Tối Giản — Hướng dẫn cài đặt & chạy ứng dụng Web
+# Momemos — Hướng dẫn cài đặt & chạy ứng dụng Web
+**Nhóm:** GeneratedByAI
 
-**MoMo Trợ Lý Tối Giản** là giao diện một cửa ngõ chữ to, độ tương phản cao dành cho người lớn tuổi và người khuyết tật (MoMo Tech Contest 2026), hỗ trợ ra lệnh bằng **giọng nói tiếng Việt**, **gõ câu ngắn**, hoặc **chạm nhanh** từ các gợi ý quen thuộc.
+**Thành viên:**
+
+| STT | Họ và tên |
+|:---:|-----------|
+| 1 | Phan Trung Kiên |
+| 2 | Trần Nam Phong |
+| 3 | Đinh Lâm Quốc Huy|
+
+**Momemos** là giao diện một cửa ngõ chữ to, độ tương phản cao dành cho người lớn tuổi và người khuyết tật (MoMo Tech Contest 2026), hỗ trợ ra lệnh bằng **giọng nói tiếng Việt**, **gõ câu ngắn**, hoặc **chạm nhanh** từ các gợi ý quen thuộc.
 
 ---
 
