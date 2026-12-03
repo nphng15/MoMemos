@@ -50,11 +50,11 @@ const balance = (page: Page) => page.getByText(/^\d{1,3}(\.\d{3})*đ$/).first();
 
 test('transfer bằng giọng nói → thẻ xác nhận Con trai Kiên 500.000 @transfer', async ({ page }) => {
   await openApp(page);
-  await speak(page, /Bấm để nói/, /Bấm để dừng/);
+  await speak(page, /Bấm để nói/, /Nói xong, dừng nghe/);
 
   await expect(page.getByRole('heading', { name: 'Xác nhận giao dịch' })).toBeVisible();
   await expect(page.getByText('Con trai Kiên', { exact: true })).toBeVisible();
-  await expect(page.getByText('500.000đ', { exact: true })).toBeVisible();
+  await expect(page.getByText('500.000đ', { exact: true }).first()).toBeVisible();
 });
 
 test('mở trang khi BE chưa tải xong ASR → bấm micro hỏi lại health, dùng ASR máy chủ @transfer-recheck', async ({ page }) => {
@@ -71,7 +71,7 @@ test('mở trang khi BE chưa tải xong ASR → bấm micro hỏi lại health,
   await page.unroute('**/api/health');
 
   const recheck = page.waitForResponse((r) => r.url().endsWith('/api/health'));
-  await speak(page, /Bấm để nói/, /Bấm để dừng/);
+  await speak(page, /Bấm để nói/, /Nói xong, dừng nghe/);
   expect((await (await recheck).json()).asr_ready).toBe(true);
 
   await expect(page.getByRole('heading', { name: 'Xác nhận giao dịch' })).toBeVisible();
@@ -80,24 +80,28 @@ test('mở trang khi BE chưa tải xong ASR → bấm micro hỏi lại health,
 
 test('xác nhận bằng giọng nói → giao dịch thành công @confirm', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: /Chuyển tiền cho con/ }).click();
+  await page.getByRole('button', { name: /^Chuyển tiền/ }).click();
+  await page.getByRole('button', { name: /^Con trai Kiên/ }).click();
+  await page.getByRole('button', { name: '500.000đ', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Xác nhận giao dịch' })).toBeVisible();
 
   await speak(page, /Nói "Đúng rồi"/, /Bấm để dừng/);
 
-  await expect(page.getByText('Đã hoàn tất giao dịch!')).toBeVisible();
-  await expect(balance(page)).toHaveText('1.950.000đ');
+  await expect(page.getByText('Giao dịch thành công')).toBeVisible();
+  await expect(page.getByText('1.950.000đ', { exact: true })).toBeVisible();
 });
 
 test('huỷ bằng giọng nói → về màn chính, số dư không đổi @cancel', async ({ page }) => {
   await openApp(page);
-  await page.getByRole('button', { name: /Chuyển tiền cho con/ }).click();
+  await page.getByRole('button', { name: /^Chuyển tiền/ }).click();
+  await page.getByRole('button', { name: /^Con trai Kiên/ }).click();
+  await page.getByRole('button', { name: '500.000đ', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Xác nhận giao dịch' })).toBeVisible();
 
   await speak(page, /Nói "Đúng rồi"/, /Bấm để dừng/);
 
-  await expect(page.getByRole('heading', { name: 'Hoặc nói trực tiếp với MoMo' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Bấm để nói' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Xác nhận giao dịch' })).toHaveCount(0);
-  await expect(page.getByText('Đã hoàn tất giao dịch!')).toHaveCount(0);
+  await expect(page.getByText('Giao dịch thành công')).toHaveCount(0);
   await expect(balance(page)).toHaveText(INITIAL_BALANCE);
 });

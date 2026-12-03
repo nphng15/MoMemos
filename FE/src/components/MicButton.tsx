@@ -41,23 +41,19 @@ export function MicButton({
 
   return (
     <section
-      aria-labelledby="voice-heading"
-      className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-3.5 flex flex-col items-center text-center gap-2.5"
+      aria-label="Điều khiển giọng nói"
+      className="flex flex-col items-center text-center gap-3 py-2"
     >
-      <div className="flex flex-col gap-0.5">
-        <h2
-          id="voice-heading"
-          className="font-headline text-[19px] leading-6 text-light-on-surface"
-        >
-          Hoặc nói trực tiếp với MoMo
-        </h2>
-        <p
-          className="font-body text-[14px] leading-5 text-light-on-surface-variant"
-          aria-live="polite"
-        >
-          {speechError ?? statusMessage}
-        </p>
-      </div>
+      <p
+        className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-light-surface-variant font-label text-[14px] leading-5 text-light-on-surface-variant"
+        aria-live="polite"
+      >
+        <span
+          className={`w-2 h-2 rounded-full ${isActive ? 'bg-light-error' : 'bg-light-secondary'}`}
+          aria-hidden="true"
+        />
+        {speechError ?? statusMessage}
+      </p>
 
       <button
         type="button"
@@ -66,14 +62,14 @@ export function MicButton({
         aria-label={buttonLabel}
         disabled={isProcessing}
         aria-busy={isProcessing}
-        className={`w-full min-h-[72px] py-2.5 px-4 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary active:scale-[0.99] disabled:opacity-60 disabled:cursor-wait ${
+        className={`w-32 h-32 aspect-square px-3 rounded-full border ring-4 ring-light-primary-container shadow-md flex flex-col items-center justify-center gap-1 transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary active:scale-[0.99] disabled:opacity-60 disabled:cursor-wait ${
           isActive
             ? 'bg-light-error text-light-on-error border-light-error'
-            : 'bg-light-primary-container text-light-on-primary-container border-light-primary hover:bg-light-primary'
+            : 'bg-light-primary text-light-on-primary border-light-primary hover:bg-light-primary-container hover:text-light-on-primary-container'
         }`}
       >
         <span
-          className="material-symbols-outlined material-filled text-[28px]"
+          className="material-symbols-outlined material-filled text-[32px]"
           aria-hidden="true"
         >
           {isProcessing ? 'hourglass_top' : isActive ? 'mic_off' : 'mic'}

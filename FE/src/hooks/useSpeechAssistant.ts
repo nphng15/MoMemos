@@ -126,7 +126,7 @@ export function useSpeechAssistant({
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) {
       setSpeechError(
-        'Trình duyệt này chưa hỗ trợ Micro trực tiếp. Bác có thể dùng Chrome/Edge hoặc bấm câu mẫu bên dưới.'
+        'Trình duyệt này chưa hỗ trợ Micro trực tiếp. Hãy dùng Chrome/Edge hoặc bấm câu mẫu bên dưới.'
       );
       return;
     }
@@ -182,13 +182,13 @@ export function useSpeechAssistant({
       setIsStarting(false);
       setIsListening(false);
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-        setSpeechError('Bác hãy cho phép trình duyệt dùng Micro để nói nhé.');
+        setSpeechError('Hãy cho phép trình duyệt dùng Micro để nói.');
       } else if (event.error === 'no-speech') {
-        setSpeechError('Chưa nghe thấy giọng nói. Bác bấm nút Micro và nói lại gần máy hơn nhé.');
+        setSpeechError('Chưa nghe thấy giọng nói. Bấm Micro và nói lại gần máy hơn.');
       } else if (event.error === 'audio-capture') {
-        setSpeechError('Không tìm thấy Micro trên thiết bị. Bác có thể gõ chữ hoặc bấm nút gợi ý.');
+        setSpeechError('Không tìm thấy Micro trên thiết bị. Hãy chọn dịch vụ có sẵn.');
       } else if (event.error !== 'aborted') {
-        setSpeechError('Chưa nhận rõ giọng nói, bác thử nói lại hoặc gõ ngắn nhé.');
+        setSpeechError('Chưa nhận rõ giọng nói. Vui lòng nói lại.');
       }
     };
 
@@ -211,7 +211,7 @@ export function useSpeechAssistant({
     } catch {
       setIsStarting(false);
       setIsListening(false);
-      setSpeechError('Không thể bật Micro lúc này. Bác thử lại nhé.');
+      setSpeechError('Không thể bật Micro lúc này. Vui lòng thử lại.');
     }
   }, [stopSpeaking]);
 

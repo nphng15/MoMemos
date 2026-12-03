@@ -9,9 +9,9 @@ from app.schemas import IntentRequest, IntentResult
 
 logger = logging.getLogger(__name__)
 
-CHECK_REPLY = 'Bác vui lòng kiểm tra thông tin ạ.'
-CONFIRM_UNCLEAR_REPLY = 'Bác nói "Đúng rồi" để chuyển, hoặc nói "Hủy" để dừng lại nhé.'
-UNKNOWN_REPLY = 'Bác thử nói hoặc gõ ngắn gọn như: "Chuyển cho con trai Kiên 500 ngàn", "Đóng tiền điện" hoặc "Nạp điện thoại 100 ngàn".'
+CHECK_REPLY = 'Vui lòng kiểm tra lại thông tin.'
+CONFIRM_UNCLEAR_REPLY = 'Nói "Đúng rồi" để chuyển, hoặc "Hủy" để dừng lại.'
+UNKNOWN_REPLY = 'Hãy thử nói ngắn gọn, ví dụ: "Chuyển cho con trai Kiên 500 ngàn", "Đóng tiền điện" hoặc "Nạp điện thoại 100 ngàn".'
 DEFAULT_AMOUNTS = {**{b['type']: b['amount'] for b in BILLS}, 'topup': 100_000}
 
 
@@ -21,10 +21,10 @@ class IntentParser(Protocol):
 
 def _transfer_reply(recipient_id: str | None, amount: int | None) -> str:
     if not recipient_id:
-        return 'Bác muốn chuyển tiền cho ai ạ? Bác chọn nhanh người thân bên dưới nhé.'
+        return 'Chuyển tiền cho ai? Chọn nhanh người thân bên dưới.'
     if amount is None:
         name = next(c['name'] for c in CONTACTS if c['id'] == recipient_id)
-        return f'Bác muốn chuyển cho {name} bao nhiêu tiền ạ?'
+        return f'Chuyển cho {name} bao nhiêu tiền?'
     return CHECK_REPLY
 
 

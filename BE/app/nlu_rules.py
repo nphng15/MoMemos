@@ -40,7 +40,7 @@ _CONFIRM_FILLERS_ASCII = frozenset((
     'roi', 'a', 'nhe', 'nha', 'di', 'luon', 'vay', 'the', 'do', 'ay', 'con', 'chau', 'bac', 'em', 'anh',
     'chi', 'minh', 'toi', 'la', 'da', 'giup', 'ho', 'cho', 'momo',
 ))
-CONFIRM_UNCLEAR_REPLY = 'Bác nói "Đúng rồi" để chuyển, hoặc nói "Hủy" để dừng lại nhé.'
+CONFIRM_UNCLEAR_REPLY = 'Nói "Đúng rồi" để chuyển, hoặc "Hủy" để dừng lại.'
 _TOPUP_DENOMINATIONS = {10_000, 20_000, 30_000, 50_000, 100_000, 200_000, 300_000, 500_000}
 _TOPUP_DEFAULT = 100_000
 
@@ -96,8 +96,8 @@ def parse_rules(req: IntentRequest) -> IntentResult:
     if req.stage == 'confirm':
         decision = _confirm_stage(req.text)
         if decision == 'confirm':
-            return IntentResult(intent='confirm', reply='Bác đã xác nhận ạ.')
-        cancel = IntentResult(intent='cancel', reply='Bác đã hủy yêu cầu ạ.')
+            return IntentResult(intent='confirm', reply='Đã xác nhận.')
+        cancel = IntentResult(intent='cancel', reply='Đã hủy yêu cầu.')
         if decision == 'cancel' and not _strip_cancel_except_edit(req.text):
             return cancel
         # Not a pure "yes": parse as a new request (a new card always needs a fresh confirmation).
@@ -130,11 +130,11 @@ def _parse_request(req: IntentRequest, text: str) -> IntentResult:
         if any(phrase in text for phrase in phrases):
             # Bills always use the bill's own amount; spoken numbers (e.g. "tháng 12") are ignored.
             bill_amount = next(b['amount'] for b in BILLS if b['type'] == intent)
-            return IntentResult(intent=intent, amount=bill_amount, reply='Bác vui lòng kiểm tra thông tin ạ.')
+            return IntentResult(intent=intent, amount=bill_amount, reply='Vui lòng kiểm tra lại thông tin.')
     if any(phrase in text for phrase in ('nap dien thoai', 'nap card', 'nap the', 'mua the', 'dien thoai')):
         value, has_unit = parse_amount_ex(text, bare=False)
         amount = value if has_unit and value in _TOPUP_DENOMINATIONS else _TOPUP_DEFAULT
-        return IntentResult(intent='topup', amount=amount, reply='Bác vui lòng kiểm tra thông tin ạ.')
+        return IntentResult(intent='topup', amount=amount, reply='Vui lòng kiểm tra lại thông tin.')
 
     amount = parse_amount(amount_text, bare=bare)
     if req.stage == 'confirm' and contact is None and amount is None:
@@ -149,16 +149,16 @@ def _parse_request(req: IntentRequest, text: str) -> IntentResult:
         if amount is None:
             missing.append('amount')
         if not recipient_id:
-            reply = 'Bác muốn chuyển tiền cho ai ạ? Bác chọn nhanh người thân bên dưới nhé.'
+            reply = 'Chuyển tiền cho ai? Chọn nhanh người thân bên dưới.'
         elif amount is None:
             name = next((c['name'] for c in CONTACTS if c['id'] == recipient_id), recipient_id)
-            reply = f'Bác muốn chuyển cho {name} bao nhiêu tiền ạ?'
+            reply = f'Chuyển cho {name} bao nhiêu tiền?'
         else:
-            reply = 'Bác vui lòng kiểm tra thông tin ạ.'
+            reply = 'Vui lòng kiểm tra lại thông tin.'
         return IntentResult(intent='transfer', recipient_id=recipient_id, amount=amount, missing=missing, reply=reply)
 
     if not text:
-        reply = 'Bác hãy bấm nút Micro để nói hoặc gõ yêu cầu vào ô bên dưới nhé.'
+        reply = 'Bấm Micro và nói yêu cầu của bạn.'
     else:
-        reply = 'Bác thử nói hoặc gõ ngắn gọn như: "Chuyển cho con trai Kiên 500 ngàn", "Đóng tiền điện" hoặc "Nạp điện thoại 100 ngàn".'
+        reply = 'Hãy thử nói ngắn gọn, ví dụ: "Chuyển cho con trai Kiên 500 ngàn", "Đóng tiền điện" hoặc "Nạp điện thoại 100 ngàn".'
     return IntentResult(intent='unknown', reply=reply)

@@ -322,7 +322,7 @@ export function parseUserCommand(rawInput: string): CommandParseOutcome {
     return {
       ok: false,
       reason: 'empty',
-      message: 'Bác hãy bấm nút Micro để nói hoặc gõ yêu cầu vào ô bên dưới nhé.',
+      message: 'Bấm Micro và nói yêu cầu của bạn.',
       rawCommand: rawInput,
     };
   }
@@ -392,7 +392,7 @@ export function parseUserCommand(rawInput: string): CommandParseOutcome {
       intent: {
         action: 'topup',
         actionLabel: 'Nạp tiền điện thoại',
-        recipientName: `Số của bác (${USER_PROFILE.carrier})`,
+        recipientName: `Số của tôi (${USER_PROFILE.carrier})`,
         recipientSubLabel: USER_PROFILE.displayName,
         recipientPhoneOrCode: USER_PROFILE.phone,
         amount,
@@ -415,7 +415,7 @@ export function parseUserCommand(rawInput: string): CommandParseOutcome {
       return {
         ok: false,
         reason: 'missing_recipient',
-        message: 'Bác muốn chuyển tiền cho ai ạ? Bác chọn nhanh người thân bên dưới nhé.',
+        message: 'Chuyển tiền cho ai? Chọn nhanh người thân bên dưới.',
         rawCommand: trimmed,
         partialAmount: extractedAmount ?? undefined,
       };
@@ -425,7 +425,7 @@ export function parseUserCommand(rawInput: string): CommandParseOutcome {
       return {
         ok: false,
         reason: 'missing_amount',
-        message: `Bác muốn chuyển cho ${matchedContact.name} bao nhiêu tiền ạ?`,
+        message: `Chuyển cho ${matchedContact.name} bao nhiêu tiền?`,
         rawCommand: trimmed,
         partialRecipient: matchedContact,
       };
@@ -451,7 +451,7 @@ export function parseUserCommand(rawInput: string): CommandParseOutcome {
     ok: false,
     reason: 'unknown_intent',
     message:
-      'Bác thử nói hoặc gõ ngắn gọn như: "Chuyển cho con trai Kiên 500 ngàn", "Đóng tiền điện" hoặc "Nạp điện thoại 100 ngàn".',
+      'Hãy thử nói ngắn gọn, ví dụ: "Chuyển cho con trai Kiên 500 ngàn", "Đóng tiền điện" hoặc "Nạp điện thoại 100 ngàn".',
     rawCommand: trimmed,
   };
 }
