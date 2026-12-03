@@ -1,5 +1,6 @@
 import { formatCurrencyVND } from '../utils/formatters';
-import { Icon, VoicePanel } from './HomeScreen';
+import { Icon, MomoBottomNav, VoicePanel } from './HomeScreen';
+import { DeviceStatusBar } from './DeviceStatusBar';
 
 interface SimpleHomeScreenProps {
   balance: number;
@@ -93,12 +94,20 @@ export function SimpleHomeScreen({
 
   return (
     <div className="min-h-screen w-full bg-light-surface-container flex items-center justify-center p-0 sm:p-4">
-      <div className="page-in relative w-full max-w-[412px] h-[100dvh] sm:h-[892px] sm:max-h-[calc(100dvh-2rem)] bg-[#FFF7FB] sm:rounded-[28px] sm:border sm:border-light-outline-variant sm:shadow-xl flex flex-col overflow-hidden">
-        <main className="flex-1 min-h-0 overflow-y-auto px-4 pt-5 pb-6 flex flex-col gap-5 [&>*]:shrink-0">
+      <div className="page-in relative w-full max-w-[412px] sm:max-w-[436px] h-[100dvh] sm:h-[916px] sm:max-h-[calc(100dvh-2rem)] bg-[#FFF7FB] device-frame flex flex-col overflow-hidden">
+        <DeviceStatusBar />
+        <main className="flex-1 min-h-0 overflow-y-auto [scrollbar-width:none] px-4 pt-5 sm:pt-12 pb-3 flex flex-col gap-4 [&>*]:shrink-0">
           {/* Lời chào + số dư */}
           <header className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-headline text-[24px] leading-8 text-[#28252B]">Xin chào, {greetingName}</p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={onSwitchToFull}
+                className="h-11 px-4 rounded-full bg-white border border-[#DCD9DF] font-title text-[15px] text-[#3C3840] inline-flex items-center gap-1.5"
+              >
+                <Icon name="apps" className="text-[20px]" />
+                Giao diện đầy đủ
+              </button>
               <button
                 type="button"
                 onClick={onToggleVoice}
@@ -110,6 +119,7 @@ export function SimpleHomeScreen({
                 <Icon name={voiceEnabled ? 'volume_up' : 'volume_off'} className="text-[26px]" />
               </button>
             </div>
+            <p className="font-headline text-[24px] leading-8 text-[#28252B]">Xin chào, {greetingName}</p>
             <div className="rounded-3xl bg-white border border-[#F3D9E7] px-5 py-4 shadow-sm">
               <p className="font-body text-[17px] text-[#6B666D]">Số dư Ví MoMo</p>
               <p className="font-display text-[34px] leading-10 text-[#28252B] tabular-nums" aria-live="polite">
@@ -132,7 +142,7 @@ export function SimpleHomeScreen({
                     action.opensTransfer && onOpenTransfer ? onOpenTransfer() : onCommand(action.command)
                   }
                   aria-label={`${action.title} — ${action.detail}`}
-                  className="min-h-[132px] rounded-3xl bg-white border border-[#ECE6EA] p-4 flex flex-col items-start gap-2 text-left shadow-sm active:scale-[0.98] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#EB2F96]"
+                  className="min-h-[124px] rounded-3xl bg-white border border-[#ECE6EA] p-4 flex flex-col items-start gap-2 text-left shadow-sm active:scale-[0.98] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#EB2F96]"
                 >
                   <span
                     className="w-12 h-12 rounded-2xl inline-flex items-center justify-center"
@@ -147,8 +157,8 @@ export function SimpleHomeScreen({
             </div>
           </section>
 
-          {/* Nút nói lớn */}
-          <section aria-label="Nói với MoMo" className="flex flex-col items-center gap-3 pt-1">
+          {/* Nút nói lớn (hình tròn) */}
+          <section aria-label="Nói với MoMo" className="flex flex-col items-center gap-2">
             <button
               type="button"
               onClick={toggleMic}
@@ -156,7 +166,7 @@ export function SimpleHomeScreen({
               aria-pressed={isActive}
               aria-busy={isProcessing}
               aria-label={micLabel}
-              className="relative w-[116px] h-[116px] rounded-full text-white inline-flex flex-col items-center justify-center gap-1 border-[6px] border-[#F8D6E9] shadow-lg disabled:opacity-60 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-[#EB2F96]"
+              className="relative w-[96px] h-[96px] rounded-full text-white inline-flex items-center justify-center border-[6px] border-[#F8D6E9] shadow-lg disabled:opacity-60 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-[#EB2F96]"
               style={{ backgroundColor: isActive ? '#D93025' : PINK }}
             >
               {isActive && (
@@ -164,26 +174,16 @@ export function SimpleHomeScreen({
               )}
               <Icon
                 name={isProcessing ? 'hourglass_top' : isActive ? 'stop' : 'mic'}
-                className="relative text-[44px] material-filled"
+                className="relative text-[40px] material-filled"
               />
             </button>
-            <p className="font-title text-[18px]" style={{ color: isActive ? '#D93025' : PINK }} aria-hidden="true">
+            <p className="font-title text-[17px]" style={{ color: isActive ? '#D93025' : PINK }} aria-hidden="true">
               {micText}
             </p>
-            <p className="font-body text-[15px] text-[#6B666D] text-center">
-              Ví dụ: “Chuyển cho Kiên 500 nghìn”
-            </p>
           </section>
-
-          <button
-            type="button"
-            onClick={onSwitchToFull}
-            className="self-center h-12 px-5 rounded-full bg-white border border-[#DCD9DF] font-title text-[16px] text-[#3C3840] inline-flex items-center gap-2"
-          >
-            <Icon name="apps" className="text-[22px]" />
-            Giao diện đầy đủ
-          </button>
         </main>
+
+        <MomoBottomNav />
 
         {showVoicePanel && (
           <>

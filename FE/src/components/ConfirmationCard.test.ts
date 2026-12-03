@@ -12,13 +12,9 @@ function render(intent: ParsedIntent = DEFAULT_INTENT, extra: Record<string, unk
       balance: 2_450_000,
       completedRecord: null,
       insufficientBalance: false,
-      isListeningConfirm: false,
-      isProcessing: false,
-      statusMessage: 'Sẵn sàng',
+     
       onConfirm: () => {},
       onReset: () => {},
-      onReplayVoice: () => {},
-      onToggleVoiceConfirm: () => {},
       ...extra,
     })
   );
@@ -35,10 +31,10 @@ describe('ConfirmationCard (Thanh toán an toàn)', () => {
     expect(markup).toContain('Xác nhận');
   });
 
-  it('puts a voice control next to the confirm action', () => {
+  it('has no voice control: the user confirms with the button', () => {
     const markup = render();
-    expect(markup).toContain('aria-label="Nói &quot;Đúng rồi&quot; để xác nhận"');
-    expect(markup).toContain('Đúng rồi');
+    expect(markup).not.toContain('Đúng rồi');
+    expect(markup).not.toMatch(/>mic</);
   });
 
   it('shows bill fields for electricity payments', () => {

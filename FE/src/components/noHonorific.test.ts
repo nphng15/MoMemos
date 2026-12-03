@@ -9,6 +9,7 @@ import { ConfirmationCard } from './ConfirmationCard';
 import { SimpleHomeScreen } from './SimpleHomeScreen';
 import { SuccessScreen } from './SuccessScreen';
 import { TransferScreen } from './TransferScreen';
+import { AmountEntryScreen } from './AmountEntryScreen';
 
 // Tính năng dùng cho mọi lứa tuổi: không xưng hô "bác/con", không đuôi "ạ".
 const HONORIFIC = /(^|[^\p{L}])(bác|Bác|cháu|Cháu|ạ)(?=$|[^\p{L}])|Con (đang|sẽ|chưa)/u;
@@ -19,6 +20,7 @@ const voice = {
   isListening: false,
   isStarting: false,
   isProcessing: false,
+ 
   speechRecognitionSupported: true,
   statusMessage: 'Sẵn sàng',
   speechError: null,
@@ -33,11 +35,12 @@ describe('không dùng danh xưng', () => {
   it('trong các màn hình', () => {
     const screens = [
       createElement(SimpleHomeScreen, { ...voice, balance: 1, greetingName: USER_PROFILE.displayName, onSwitchToFull: () => {} }),
-      createElement(TransferScreen, { ...voice, showVoicePanel: false, onBack: () => {}, onSpeakAmountFor: () => {}, initialRecipientId: 'contact-kien' }),
+      createElement(TransferScreen, { ...voice, showVoicePanel: false, onBack: () => {}, onSelectRecipient: () => {} }),
+      createElement(AmountEntryScreen, { ...voice, recipient: MOCK_CONTACTS[0], senderName: USER_PROFILE.displayName, onBack: () => {}, onSubmit: () => {}, onSpeakAmount: () => {} }),
       createElement(ConfirmationCard, {
         intent: DEFAULT_INTENT, balance: 1, completedRecord: null, insufficientBalance: true,
-        isListeningConfirm: false, isProcessing: true, onConfirm: () => {}, onReset: () => {},
-        onReplayVoice: () => {}, onToggleVoiceConfirm: () => {},
+        onConfirm: () => {}, onReset: () => {},
+       
       }),
       createElement(SuccessScreen, {
         record: { id: 'x', intent: DEFAULT_INTENT, completedAt: '', newBalance: 1 },

@@ -78,30 +78,40 @@ test('mở trang khi BE chưa tải xong ASR → bấm micro hỏi lại health,
   await expect(page.getByText('Con trai Kiên', { exact: true })).toBeVisible();
 });
 
-test('xác nhận bằng giọng nói → giao dịch thành công @confirm', async ({ page }) => {
+test('xác nhận bằng nút + PIN 000000 → giao dịch thành công @confirm', async ({ page }) => {
   await openApp(page);
   await page.getByRole('button', { name: /^Chuyển tiền/ }).click();
   await page.getByRole('button', { name: /^Con trai Kiên/ }).click();
-  await page.getByRole('button', { name: '500.000đ', exact: true }).click();
+  await page.getByRole('button', { name: '500.000', exact: true }).click();
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
   await expect(page.getByRole('heading', { name: 'Xác nhận giao dịch' })).toBeVisible();
 
-  await speak(page, /Nói "Đúng rồi"/, /Bấm để dừng/);
+  await page.getByRole('button', { name: /Xác nhận/ }).click();
+  const pin = page.getByRole('dialog', { name: 'Nhập mã PIN xác thực' });
+  await expect(pin).toBeVisible();
+
+  // PIN sai → báo lỗi, vẫn ở bảng PIN.
+  for (let i = 0; i < 6; i++) await pin.getByRole('button', { name: 'Phím 1' }).click();
+  await expect(pin.getByText('Mã PIN không đúng')).toBeVisible();
+
+  for (let i = 0; i < 6; i++) await pin.getByRole('button', { name: 'Phím 0' }).click();
+  await expect(page.getByRole('status', { name: 'Đang thanh toán' })).toBeVisible();
 
   await expect(page.getByText('Giao dịch thành công')).toBeVisible();
   await expect(page.getByText('1.950.000đ', { exact: true })).toBeVisible();
 });
 
-test('huỷ bằng giọng nói → về màn chính, số dư không đổi @cancel', async ({ page }) => {
+test('quay lại từ màn xác nhận → về màn chính, số dư không đổi @cancel', async ({ page }) => {
   await openApp(page);
   await page.getByRole('button', { name: /^Chuyển tiền/ }).click();
   await page.getByRole('button', { name: /^Con trai Kiên/ }).click();
-  await page.getByRole('button', { name: '500.000đ', exact: true }).click();
+  await page.getByRole('button', { name: '500.000', exact: true }).click();
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
   await expect(page.getByRole('heading', { name: 'Xác nhận giao dịch' })).toBeVisible();
 
-  await speak(page, /Nói "Đúng rồi"/, /Bấm để dừng/);
+  await page.getByRole('button', { name: 'Quay lại' }).click();
 
-  await expect(page.getByRole('button', { name: 'Bấm để nói' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Bấm để nói' }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Xác nhận giao dịch' })).toHaveCount(0);
-  await expect(page.getByText('Giao dịch thành công')).toHaveCount(0);
   await expect(balance(page)).toHaveText(INITIAL_BALANCE);
 });

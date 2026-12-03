@@ -1,7 +1,8 @@
-import { useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { MOCK_CONTACTS } from '../data/mockData';
 import type { Contact } from '../types/assistant';
 import { Icon, VoicePanel } from './HomeScreen';
+import { DeviceStatusBar } from './DeviceStatusBar';
 
 interface TransferScreenProps {
   voiceEnabled: boolean;
@@ -19,10 +20,8 @@ interface TransferScreenProps {
   onDismissVoice: () => void;
   onCommand: (command: string) => void;
   onBack: () => void;
-  /** Đã chọn người nhận, người dùng muốn nói số tiền. */
-  onSpeakAmountFor: (contact: Contact) => void;
-  /** Chỉ dùng cho test/preview: mở sẵn bảng chọn số tiền. */
-  initialRecipientId?: string;
+  /** Chọn một người thân để chuyển tiền. */
+  onSelectRecipient: (contact: Contact) => void;
 }
 
 const PINK = '#EB2F96';
@@ -31,14 +30,6 @@ const PINK_WAVE: CSSProperties = {
   backgroundImage:
     'repeating-linear-gradient(172deg, transparent 0 14px, rgba(255,255,255,.45) 15px 18px, transparent 19px 31px)',
 };
-
-/** Câu lệnh dùng chữ quen thuộc để bộ hiểu lệnh xử lý giống khi nói. */
-const QUICK_AMOUNTS = [
-  { label: '100.000đ', spoken: '100 ngàn' },
-  { label: '200.000đ', spoken: '200 ngàn' },
-  { label: '500.000đ', spoken: '500 ngàn' },
-  { label: '1.000.000đ', spoken: '1 triệu' },
-];
 
 const BANKS = [
   { name: 'MBBank', short: 'MB', color: '#1C3F94' },
@@ -85,13 +76,8 @@ export function TransferScreen(props: TransferScreenProps) {
     onDismissVoice,
     onCommand,
     onBack,
-    onSpeakAmountFor,
-    initialRecipientId,
+    onSelectRecipient,
   } = props;
-
-  const [recipient, setRecipient] = useState<Contact | null>(
-    () => MOCK_CONTACTS.find((c) => c.id === initialRecipientId) ?? null
-  );
 
   const isActive = isListening || isStarting;
   const toggleMic = () => {
@@ -102,10 +88,11 @@ export function TransferScreen(props: TransferScreenProps) {
 
   return (
     <div className="min-h-screen w-full bg-light-surface-container flex items-center justify-center p-0 sm:p-4">
-      <div className="page-in relative w-full max-w-[412px] h-[100dvh] sm:h-[892px] sm:max-h-[calc(100dvh-2rem)] bg-[#F3F3F7] sm:rounded-[28px] sm:border sm:border-light-outline-variant sm:shadow-xl flex flex-col overflow-hidden">
+      <div className="page-in relative w-full max-w-[412px] sm:max-w-[436px] h-[100dvh] sm:h-[916px] sm:max-h-[calc(100dvh-2rem)] bg-[#F3F3F7] device-frame flex flex-col overflow-hidden">
+        <DeviceStatusBar />
         <main className="flex-1 min-h-0 overflow-y-auto [scrollbar-width:none]">
           {/* Đầu trang hồng */}
-          <div className="px-4 pt-4 pb-5" style={PINK_WAVE}>
+          <div className="px-4 pt-4 sm:pt-12 pb-5" style={PINK_WAVE}>
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -158,7 +145,7 @@ export function TransferScreen(props: TransferScreenProps) {
                 <li key={contact.id}>
                   <button
                     type="button"
-                    onClick={() => setRecipient(contact)}
+                    onClick={() => onSelectRecipient(contact)}
                     className="w-full min-h-[68px] py-2 flex items-center gap-3 text-left border-b border-[#F0EDF0] last:border-0"
                   >
                     <span className="w-12 h-12 shrink-0 rounded-full bg-[#FDEAF3] inline-flex items-center justify-center text-[26px]" aria-hidden="true">
@@ -230,63 +217,6 @@ export function TransferScreen(props: TransferScreenProps) {
             <span className="font-body text-[12px]">Tôi</span>
           </div>
         </nav>
-
-        {/* Bảng chọn số tiền sau khi chọn người thân */}
-        {recipient && !showVoicePanel && (
-          <>
-            <div className="absolute inset-0 z-10 bg-black/25" aria-hidden="true" onClick={() => setRecipient(null)} />
-            <div
-              role="dialog"
-              aria-label={`Chọn số tiền chuyển cho ${recipient.name}`}
-              className="absolute inset-x-0 bottom-0 z-20 rounded-t-[28px] bg-white px-5 pt-3 pb-6 shadow-[0_-10px_30px_rgba(41,33,45,0.18)]"
-            >
-              <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-[#E3DFE5]" />
-              <div className="flex items-center gap-3">
-                <span className="w-12 h-12 rounded-full bg-[#FDEAF3] inline-flex items-center justify-center text-[26px]" aria-hidden="true">
-                  {recipient.avatarEmoji}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="font-body text-[14px] text-[#7F7A82]">Chuyển cho</p>
-                  <p className="font-headline text-[19px] text-[#28252B] truncate">{recipient.name}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setRecipient(null)}
-                  aria-label="Đóng"
-                  className="w-10 h-10 rounded-full bg-[#F3F3F7] inline-flex items-center justify-center"
-                >
-                  <Icon name="close" className="text-[22px]" />
-                </button>
-              </div>
-              <p className="mt-4 font-title text-[17px] text-[#28252B]">Chọn số tiền muốn chuyển</p>
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                {QUICK_AMOUNTS.map((amount) => (
-                  <button
-                    key={amount.label}
-                    type="button"
-                    onClick={() => onCommand(`Chuyển cho ${recipient.name} ${amount.spoken}`)}
-                    className="h-16 rounded-2xl border-2 font-headline text-[20px] tabular-nums active:scale-[0.98]"
-                    style={{ borderColor: '#F3C6DD', color: '#9F1768', backgroundColor: '#FFF5FA' }}
-                  >
-                    {amount.label}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  onSpeakAmountFor(recipient);
-                  setRecipient(null);
-                }}
-                className="mt-3 h-14 w-full rounded-2xl text-white font-headline text-[17px] inline-flex items-center justify-center gap-2"
-                style={{ backgroundColor: PINK }}
-              >
-                <Icon name="mic" className="text-[24px] material-filled" />
-                Nói số tiền
-              </button>
-            </div>
-          </>
-        )}
 
         {showVoicePanel && (
           <>

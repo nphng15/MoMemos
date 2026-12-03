@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { TransactionRecord } from '../types/assistant';
 import { formatCurrencyVND } from '../utils/formatters';
 import { Icon } from './HomeScreen';
+import { DeviceStatusBar } from './DeviceStatusBar';
 
 interface SuccessScreenProps {
   record: TransactionRecord;
@@ -47,10 +48,11 @@ export function SuccessScreen({ record, senderName, onHome, onTransferMore, onRe
 
   return (
     <div className="min-h-screen w-full bg-light-surface-container flex items-center justify-center p-0 sm:p-4">
-      <div className="page-in relative w-full max-w-[412px] h-[100dvh] sm:h-[892px] sm:max-h-[calc(100dvh-2rem)] bg-[#F3F3F7] sm:rounded-[28px] sm:border sm:border-light-outline-variant sm:shadow-xl flex flex-col overflow-hidden">
+      <div className="page-in relative w-full max-w-[412px] sm:max-w-[436px] h-[100dvh] sm:h-[916px] sm:max-h-[calc(100dvh-2rem)] bg-[#F3F3F7] device-frame flex flex-col overflow-hidden">
+        <DeviceStatusBar />
         <main className="flex-1 min-h-0 overflow-y-auto [scrollbar-width:none] pb-6">
           {/* Kết quả */}
-          <section className="rounded-b-[28px] px-4 pt-5 pb-5" style={PINK_WAVE} aria-live="polite">
+          <section className="rounded-b-[28px] px-4 pt-5 sm:pt-12 pb-5" style={PINK_WAVE} aria-live="polite">
             <div className="flex items-start justify-between">
               <span className="w-14 h-14 rounded-full border-[4px] border-[#7BC74D] inline-flex items-center justify-center text-[#7BC74D]">
                 <Icon name="check" className="text-[34px]" />

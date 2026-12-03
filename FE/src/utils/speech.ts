@@ -20,9 +20,9 @@ export function buildInsufficientBalanceSpeech(intent: ParsedIntent): string {
   return `Số dư không đủ để ${ACTION_VERB[intent.action]} ${words}. Nói Hủy để làm lại.`;
 }
 
-/** Câu đọc lại thẻ xác nhận. Thiếu số dư thì nói rõ, không mời nói "Đúng rồi". */
+/** Câu đọc lại thẻ xác nhận. Thiếu số dư thì nói rõ. */
 export function buildConfirmationSpeech(intent: ParsedIntent, balance: number): string {
   if (intent.amount > balance) return buildInsufficientBalanceSpeech(intent);
   const words = amountInWords(intent.amount);
-  return `${intent.actionLabel} cho ${intent.recipientName}, số tiền ${words}. Nói Đúng rồi hoặc bấm Xác nhận để thực hiện.`;
+  return `${intent.actionLabel} cho ${intent.recipientName}, số tiền ${words}. Kiểm tra thông tin rồi bấm Xác nhận để thực hiện.`;
 }

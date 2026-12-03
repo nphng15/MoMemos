@@ -10,6 +10,8 @@ import { HomeScreen } from './components/HomeScreen';
 import { SimpleHomeScreen } from './components/SimpleHomeScreen';
 import { SuccessScreen } from './components/SuccessScreen';
 import { TransferScreen } from './components/TransferScreen';
+import { AmountEntryScreen } from './components/AmountEntryScreen';
+import { PinSheet, isValidPin } from './components/PinSheet';
 import {
   DEFAULT_INTENT,
   MOCK_CONTACTS,
@@ -19,6 +21,7 @@ import {
 import { useServerRecorder } from './hooks/useServerRecorder';
 import { useSpeechAssistant } from './hooks/useSpeechAssistant';
 import type {
+  Contact,
   ParsedIntent,
   ScreenStep,
   TransactionRecord,
@@ -50,8 +53,12 @@ const ASR_RECHECK_COOLDOWN_MS = 30_000;
 
 const HOME_MODE_KEY = 'momo.homeMode';
 
+// Thời gian giả lập xử lý giao dịch sau khi nhập đúng PIN.
+const PAYING_MS = 1_500;
+const PIN_PROMPT = 'Vui lòng nhập mã PIN để xác nhận.';
+
 /** Thứ tự các màn trong luồng, dùng để biết đang đi tới hay quay lại. */
-const SCREEN_DEPTH: Record<string, number> = { home: 0, transfer: 1, confirm: 2, success: 3 };
+const SCREEN_DEPTH: Record<string, number> = { home: 0, transfer: 1, amount: 2, confirm: 3, success: 4 };
 
 /** Mặc định mở giao diện tối giản; nhớ lựa chọn giữa các lần mở app. */
 function readHomeMode(): 'simple' | 'full' {
@@ -76,6 +83,11 @@ export function App() {
   const [balance, setBalance] = useState<number>(INITIAL_BALANCE);
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(true);
   const [transferOpen, setTransferOpen] = useState(false);
+  // Sau khi bấm/nói Xác nhận: nhập PIN, rồi chờ xử lý giao dịch.
+  const [authStage, setAuthStage] = useState<'idle' | 'pin' | 'paying'>('idle');
+  const [payIntent, setPayIntent] = useState<ParsedIntent | null>(null);
+  const payTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [transferRecipient, setTransferRecipient] = useState<Contact | null>(null);
   const navRef = useRef<{ key: string; depth: number; dir: 'forward' | 'back' }>({
     key: '',
     depth: 0,
@@ -187,6 +199,40 @@ export function App() {
     [balance, speak]
   );
 
+  /** Bước xác thực trước khi chuyển: mở bảng nhập PIN (số dư không đủ thì báo luôn). */
+  const requestPin = (intent: ParsedIntent) => {
+    if (intent.amount > balance) {
+      handleConfirmTransaction(intent);
+      return;
+    }
+    setPayIntent(intent);
+    setAuthStage('pin');
+    speak(PIN_PROMPT);
+  };
+
+  const submitPin = (pin: string): boolean => {
+    if (!isValidPin(pin)) {
+      speak('Mã PIN không đúng. Vui lòng nhập lại.');
+      return false;
+    }
+    const intent = payIntent;
+    setAuthStage('paying');
+    payTimerRef.current = setTimeout(() => {
+      payTimerRef.current = null;
+      setAuthStage('idle');
+      setPayIntent(null);
+      if (intent) handleConfirmTransaction(intent);
+    }, PAYING_MS);
+    return true;
+  };
+
+  useEffect(
+    () => () => {
+      if (payTimerRef.current) clearTimeout(payTimerRef.current);
+    },
+    []
+  );
+
   const handleResetToHome = useCallback(() => {
     invalidatePendingRequests();
     cancelRecorder();
@@ -199,6 +245,11 @@ export function App() {
     setVoiceStatusText(DEFAULT_VOICE_STATUS);
     setStep('home');
     setTransferOpen(false);
+    setTransferRecipient(null);
+    if (payTimerRef.current) clearTimeout(payTimerRef.current);
+    payTimerRef.current = null;
+    setAuthStage('idle');
+    setPayIntent(null);
   }, [cancelRecorder, clearSpeechError, invalidatePendingRequests, stopListening, stopSpeaking]);
 
   const applyOutcome = (
@@ -209,7 +260,7 @@ export function App() {
   ) => {
     if (outcome.ok === 'confirm') {
       if (stage === 'confirm') {
-        handleConfirmTransaction(intentAtRequest);
+        requestPin(intentAtRequest);
         return;
       }
       // Không có giao dịch nào đang chờ xác nhận.
@@ -382,8 +433,10 @@ export function App() {
     ? 'success'
     : step !== 'home'
       ? 'confirm'
-      : transferOpen
-        ? 'transfer'
+      : transferRecipient
+        ? 'amount'
+        : transferOpen
+          ? 'transfer'
         : `home-${homeMode}`;
   const depth = SCREEN_DEPTH[screenKey.startsWith('home') ? 'home' : screenKey];
   if (navRef.current.key !== screenKey) {
@@ -425,24 +478,24 @@ export function App() {
         balance={balance}
         completedRecord={completedRecord}
         insufficientBalance={activeIntent.amount > balance}
-        isListeningConfirm={micActive}
-        isProcessing={isBusy}
-        statusMessage={recorderError ?? speechError ?? activeStatusMessage}
-        liveTranscript={liveTranscript}
+        isPaying={authStage === 'paying'}
+        pinSheet={
+          authStage === 'pin' ? (
+            <PinSheet
+              onSubmit={submitPin}
+              onClose={() => {
+                setAuthStage('idle');
+                setPayIntent(null);
+              }}
+            />
+          ) : null
+        }
         onConfirm={() => {
           invalidatePendingRequests();
           cancelRecorder();
-          handleConfirmTransaction(activeIntent);
+          requestPin(activeIntent);
         }}
         onReset={handleResetToHome}
-        onReplayVoice={() => speak(buildConfirmationSpeech(activeIntent, balance))}
-        onToggleVoiceConfirm={() => {
-          if (micActive) {
-            stopMic();
-          } else {
-            void startMic();
-          }
-        }}
       />
     );
   }
@@ -477,6 +530,29 @@ export function App() {
     },
   };
 
+  if (transferRecipient) {
+    const contact = transferRecipient;
+    return wrap(
+      <AmountEntryScreen
+        {...homeProps}
+        recipient={contact}
+        senderName={USER_PROFILE.displayName}
+        onBack={() => {
+          homeProps.onDismissVoice();
+          pendingRef.current = null;
+          setTransferRecipient(null);
+        }}
+        onSubmit={(amount) => void processCommand(`Chuyển cho ${contact.name} ${amount} đồng`)}
+        onSpeakAmount={() => {
+          // Đã biết người nhận: lượt nói tiếp theo chỉ cần số tiền.
+          pendingRef.current = { recipient_id: contact.id, amount: null };
+          setVoiceStatusText(`Chuyển cho ${contact.name} bao nhiêu tiền?`);
+          void startMic();
+        }}
+      />
+    );
+  }
+
   if (transferOpen) {
     return wrap(
       <TransferScreen
@@ -486,12 +562,7 @@ export function App() {
           pendingRef.current = null;
           setTransferOpen(false);
         }}
-        onSpeakAmountFor={(contact) => {
-          // Đã biết người nhận: lượt nói tiếp theo chỉ cần số tiền.
-          pendingRef.current = { recipient_id: contact.id, amount: null };
-          setVoiceStatusText(`Chuyển cho ${contact.name} bao nhiêu tiền?`);
-          void startMic();
-        }}
+        onSelectRecipient={setTransferRecipient}
       />
     );
   }

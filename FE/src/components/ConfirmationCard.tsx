@@ -2,20 +2,19 @@ import type { CSSProperties, ReactNode } from 'react';
 import { USER_PROFILE } from '../data/mockData';
 import type { ParsedIntent, TransactionRecord } from '../types/assistant';
 import { formatCurrencyVND, numberToVietnameseWords } from '../utils/formatters';
+import { DeviceStatusBar } from './DeviceStatusBar';
 
 interface ConfirmationCardProps {
   intent: ParsedIntent;
   balance: number;
   completedRecord: TransactionRecord | null;
   insufficientBalance: boolean;
-  isListeningConfirm: boolean;
-  statusMessage?: string;
-  liveTranscript?: string;
   onConfirm: () => void;
   onReset: () => void;
-  onReplayVoice: () => void;
-  onToggleVoiceConfirm: () => void;
-  isProcessing?: boolean;
+  /** Đã nhập đúng PIN, đang thực hiện giao dịch. */
+  isPaying?: boolean;
+  /** Bảng nhập PIN (hiển thị phủ lên màn). */
+  pinSheet?: ReactNode;
 }
 
 // Màu theo màn "Thanh toán an toàn" của app MoMo.
@@ -200,101 +199,23 @@ function SourcesCard({ balance }: { balance: number }) {
   );
 }
 
-/** Thanh điều khiển giọng nói đặt ngay trên nút Xác nhận. */
-function VoiceDock({
-  liveTranscript = '',
-  isListening,
-  isProcessing,
-  disabled,
-  statusMessage,
-  onToggle,
-  onReplay,
-}: {
-  liveTranscript?: string;
-  isListening: boolean;
-  isProcessing: boolean;
-  disabled: boolean;
-  statusMessage?: string;
-  onToggle: () => void;
-  onReplay: () => void;
-}) {
-  const micLabel = isProcessing
-    ? 'Đang xử lý...'
-    : isListening
-      ? 'Bấm để dừng'
-      : 'Nói "Đúng rồi" để xác nhận';
-  const hint = isProcessing
-    ? 'Đang xử lý, vui lòng chờ…'
-    : isListening
-      ? 'Đang nghe… nói xong bấm lần nữa'
-      : 'Nói "Đúng rồi" để trả, "Hủy" để làm lại';
-
-  return (
-    <div
-      className="flex items-center gap-3 rounded-2xl border border-[#F3C6DD] bg-[#FFF5FA] px-3 py-2.5"
-      aria-label="Điều khiển giọng nói"
-    >
-      <button
-        type="button"
-        onClick={onToggle}
-        disabled={disabled || isProcessing}
-        aria-pressed={isListening}
-        aria-busy={isProcessing}
-        aria-label={micLabel}
-        className={`relative w-14 h-14 shrink-0 rounded-full text-white inline-flex items-center justify-center shadow-md transition-colors disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EB2F96] ${
-          isListening ? 'bg-light-error' : 'bg-[#EB2F96] hover:bg-[#D2257F]'
-        }`}
-      >
-        {isListening && (
-          <span className="absolute inset-0 rounded-full bg-light-error/40 animate-ping" aria-hidden="true" />
-        )}
-        <Icon
-          name={isProcessing ? 'hourglass_top' : isListening ? 'stop' : 'mic'}
-          className="relative text-[28px] material-filled"
-        />
-      </button>
-      <div className="flex-1 min-w-0" aria-live="polite">
-        {(isListening || isProcessing) && liveTranscript ? (
-          <p className="font-headline text-[17px] leading-6 text-[#28252B] line-clamp-2">“{liveTranscript}”</p>
-        ) : (
-          <p className="font-title text-[15px] leading-5 text-[#9F1768]">{hint}</p>
-        )}
-        {statusMessage && !isListening && !isProcessing && (
-          <p className="font-body text-[12px] leading-4 text-[#6E626A] truncate">{statusMessage}</p>
-        )}
-      </div>
-      <button
-        type="button"
-        onClick={onReplay}
-        aria-label="Đọc lại thông tin giao dịch"
-        className="w-10 h-10 shrink-0 rounded-full bg-white border border-[#F0D3E2] text-[#9F1768] inline-flex items-center justify-center"
-      >
-        <Icon name="volume_up" className="text-[20px]" />
-      </button>
-    </div>
-  );
-}
-
 export function ConfirmationCard({
   intent,
   balance,
   completedRecord,
   insufficientBalance,
-  isListeningConfirm,
-  statusMessage,
-  liveTranscript = '',
   onConfirm,
   onReset,
-  onReplayVoice,
-  onToggleVoiceConfirm,
-  isProcessing = false,
+  isPaying = false,
+  pinSheet,
 }: ConfirmationCardProps) {
   const total = formatCurrencyVND(intent.amount);
 
   return (
     <div className="min-h-screen w-full bg-light-surface-container flex items-center justify-center p-0 sm:p-4">
-      <div className="page-in relative w-full max-w-[412px] h-[100dvh] sm:h-[892px] sm:max-h-[calc(100dvh-2rem)] bg-[#F3F3F7] sm:rounded-[28px] sm:border sm:border-light-outline-variant sm:shadow-xl flex flex-col overflow-hidden">
-        <header className="shrink-0 px-4 pt-4 pb-5" style={WAVE_BG}>
+      <div className="page-in relative w-full max-w-[412px] sm:max-w-[436px] h-[100dvh] sm:h-[916px] sm:max-h-[calc(100dvh-2rem)] bg-[#F3F3F7] device-frame flex flex-col overflow-hidden">
+        <DeviceStatusBar />
+        <header className="shrink-0 px-4 pt-4 sm:pt-12 pb-5" style={WAVE_BG}>
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -355,7 +276,7 @@ export function ConfirmationCard({
             </button>
           ) : (
             <>
-              {insufficientBalance ? (
+              {insufficientBalance && (
                 <div
                   role="alert"
                   className="flex items-center gap-2 rounded-xl border border-[#F2D766] bg-[#FFFBEA] px-3 py-2.5 font-body text-[13px] text-[#5B554C]"
@@ -363,16 +284,6 @@ export function ConfirmationCard({
                   <Icon name="warning" className="text-[20px] text-[#DF5434]" />
                   Số dư Ví MoMo không đủ cho giao dịch này. Vui lòng chọn số tiền nhỏ hơn.
                 </div>
-              ) : (
-                <VoiceDock
-                  liveTranscript={liveTranscript}
-                  isListening={isListeningConfirm}
-                  isProcessing={isProcessing}
-                  disabled={insufficientBalance}
-                  statusMessage={statusMessage}
-                  onToggle={onToggleVoiceConfirm}
-                  onReplay={onReplayVoice}
-                />
               )}
 
               <div className="flex items-end justify-between">
@@ -388,16 +299,33 @@ export function ConfirmationCard({
               <button
                 type="button"
                 onClick={onConfirm}
-                disabled={insufficientBalance}
-                className="h-14 w-full rounded-2xl text-white font-headline text-[19px] inline-flex items-center justify-center gap-2 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EB2F96]"
+                disabled={insufficientBalance || isPaying}
+                aria-busy={isPaying}
+                className={`h-14 w-full rounded-2xl text-white font-headline text-[19px] inline-flex items-center justify-center gap-2 transition-opacity disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#EB2F96] ${
+                  isPaying ? 'opacity-70' : 'disabled:opacity-50'
+                }`}
                 style={{ backgroundColor: PINK }}
               >
-                <Icon name="lock" className="text-[22px]" />
+                {isPaying ? (
+                  <span className="w-6 h-6 rounded-full border-[3px] border-white/40 border-t-white animate-spin" aria-hidden="true" />
+                ) : (
+                  <Icon name="lock" className="text-[22px]" />
+                )}
                 Xác nhận
               </button>
             </>
           )}
         </footer>
+
+        {isPaying && (
+          <div className="no-slide absolute inset-0 z-40 flex items-center justify-center" role="status" aria-label="Đang thanh toán">
+            <div className="w-[84px] h-[84px] rounded-xl bg-[#BDBDBD]/90 flex items-center justify-center">
+              <span className="w-12 h-12 rounded-full border-[4px] border-white/35 border-t-white animate-spin" aria-hidden="true" />
+            </div>
+          </div>
+        )}
+
+        {pinSheet}
       </div>
     </div>
   );

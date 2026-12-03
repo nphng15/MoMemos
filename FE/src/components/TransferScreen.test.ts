@@ -20,7 +20,7 @@ function render(extra: Record<string, unknown> = {}) {
       onDismissVoice: () => {},
       onCommand: () => {},
       onBack: () => {},
-      onSpeakAmountFor: () => {},
+      onSelectRecipient: () => {},
       ...extra,
     })
   );
@@ -43,11 +43,4 @@ describe('TransferScreen (Chuyển tiền)', () => {
     expect(m).toContain('Bà xã Lan');
   });
 
-  it('asks for the amount with big buttons after a family member is picked', () => {
-    const m = render({ initialRecipientId: 'contact-kien' });
-    expect(m).toContain('role="dialog"');
-    expect(m).toContain('500.000đ');
-    expect(m).toContain('1.000.000đ');
-    expect(m).toContain('Nói số tiền');
-  });
 });

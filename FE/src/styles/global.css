@@ -34,7 +34,7 @@
   }
 }
 
-.page-in > :not([role='dialog']):not([aria-hidden='true']) {
+.page-in > :not([role='dialog']):not([aria-hidden='true']):not(.no-slide) {
   animation: page-slide-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -50,12 +50,66 @@
 }
 
 /* Quay lại màn trước: trượt từ trái sang phải. */
-[data-nav='back'] .page-in > :not([role='dialog']):not([aria-hidden='true']) {
+[data-nav='back'] .page-in > :not([role='dialog']):not([aria-hidden='true']):not(.no-slide) {
   animation-name: page-slide-back;
 }
 
+/* Bảng trượt từ dưới lên (nhập PIN). */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.sheet-up {
+  animation: sheet-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Rung khi nhập sai PIN. */
+@keyframes pin-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+
+.pin-shake {
+  animation: pin-shake 320ms ease-in-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .sheet-up,
+  .pin-shake {
+    animation: none !important;
+  }
+
   .page-in > * {
     animation: none !important;
   }
+}
+
+/* Khung viền điện thoại trên màn hình lớn: viền đen, bo góc. */
+@media (min-width: 640px) {
+  .device-frame {
+    border: 12px solid #16161a;
+    border-radius: 56px;
+    box-shadow:
+      0 0 0 2px #3b3b42,
+      0 0 0 3px #0c0c0f,
+      0 30px 70px rgba(20, 16, 30, 0.35);
+    overflow: hidden;
+  }
+}
+
+/* Ẩn thanh cuộn trong khung app (vẫn kéo được bằng tay, chuột, bàn phím). */
+.page-in,
+.page-in * {
+  scrollbar-width: none;
+}
+
+.page-in::-webkit-scrollbar,
+.page-in *::-webkit-scrollbar {
+  display: none;
 }

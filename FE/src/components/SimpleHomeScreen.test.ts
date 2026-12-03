@@ -51,4 +51,9 @@ describe('SimpleHomeScreen (giao diện tối giản)', () => {
     const m = render({ isListening: true, showVoicePanel: true });
     expect(m).toContain('role="dialog"');
   });
+
+  it('keeps the MoMo bottom navigation bar', () => {
+    const m = render();
+    for (const label of ['Ưu đãi', 'Mã QR MoMo', 'Giao dịch', 'Tôi']) expect(m).toContain(label);
+  });
 });

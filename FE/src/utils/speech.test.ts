@@ -10,7 +10,8 @@ describe('buildConfirmationSpeech', () => {
     const s = buildConfirmationSpeech(transfer, 2_450_000);
     expect(s).toContain('Con trai Kiên');
     expect(s).toContain('năm trăm nghìn');
-    expect(s).toContain('Đúng rồi');
+    expect(s).toContain('bấm Xác nhận');
+    expect(s).not.toContain('Đúng rồi');
     expect(s).not.toContain('không đủ');
   });
 

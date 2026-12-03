@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { DEMO_VOICE_PHRASES, QUICK_SUGGESTIONS } from '../data/mockData';
 import { formatCurrencyVND } from '../utils/formatters';
+import { DeviceStatusBar } from './DeviceStatusBar';
 
 interface HomeScreenProps {
   balance: number;
@@ -245,6 +246,32 @@ export function VoicePanel({
   );
 }
 
+/** Thanh điều hướng dưới của app MoMo (chỉ hiển thị). */
+export function MomoBottomNav() {
+  return (
+      <nav
+        aria-label="Điều hướng chính"
+        className="relative shrink-0 h-[80px] grid grid-cols-5 px-1 pb-1.5"
+        style={{ background: 'linear-gradient(to bottom, transparent 20px, #fff 20px)' }}
+      >
+        {/* Đường kẻ trên của thanh, đi qua giữa nút QR. */}
+        <span aria-hidden="true" className="absolute inset-x-0 top-[20px] h-px bg-[#E6E1E8]" />
+        <NavItem icon="home" label="MoMo" active />
+        <NavItem icon="redeem" label="Ưu đãi" />
+        <div className="relative flex flex-col items-center justify-end pb-1">
+          <span className="w-[60px] h-[60px] rounded-full border-4 border-[#F8D6E9] text-white inline-flex items-center justify-center shadow" style={{ backgroundColor: PINK }}>
+            <Icon name="qr_code_scanner" className="text-[28px]" />
+          </span>
+          <span className="mt-0.5 px-1.5 rounded-full text-white font-label text-[10px] whitespace-nowrap" style={{ backgroundColor: PINK }}>
+            Mã QR MoMo
+          </span>
+        </div>
+        <NavItem icon="receipt_long" label="Giao dịch" />
+        <NavItem icon="person" label="Tôi" />
+      </nav>
+  );
+}
+
 export function HomeScreen({
   balance,
   voiceEnabled,
@@ -274,7 +301,8 @@ export function HomeScreen({
 
   const shell = (children: ReactNode) => (
     <div className="min-h-screen w-full bg-light-surface-container flex items-center justify-center p-0 sm:p-4">
-      <div className="page-in relative w-full max-w-[412px] h-[100dvh] sm:h-[892px] sm:max-h-[calc(100dvh-2rem)] bg-white sm:rounded-[28px] sm:border sm:border-light-outline-variant sm:shadow-xl flex flex-col overflow-hidden">
+      <div className="page-in relative w-full max-w-[412px] sm:max-w-[436px] h-[100dvh] sm:h-[916px] sm:max-h-[calc(100dvh-2rem)] bg-white device-frame flex flex-col overflow-hidden">
+        <DeviceStatusBar />
         {children}
       </div>
     </div>
@@ -284,7 +312,7 @@ export function HomeScreen({
     <>
       <main className="flex-1 min-h-0 overflow-y-auto pb-4 [scrollbar-width:none]">
         {/* Phần đầu nền xanh */}
-        <div className="px-4 pt-4 pb-14" style={GREEN_WAVE}>
+        <div className="px-4 pt-4 sm:pt-12 pb-14" style={GREEN_WAVE}>
           <div className="flex items-center gap-2.5">
             <div className="flex-1 min-w-0 h-[52px] rounded-full bg-white pl-4 pr-1.5 flex items-center gap-2 shadow-sm">
               <Icon name="search" className="text-[24px]" style={{ color: PINK }} />
@@ -385,20 +413,7 @@ export function HomeScreen({
       </main>
 
       {/* Thanh điều hướng dưới */}
-      <nav aria-label="Điều hướng chính" className="shrink-0 h-[76px] grid grid-cols-5 border-t border-[#EEEAF0] bg-white px-1">
-        <NavItem icon="home" label="MoMo" active />
-        <NavItem icon="redeem" label="Ưu đãi" />
-        <div className="flex flex-col items-center justify-end pb-1 -mt-6">
-          <span className="w-[60px] h-[60px] rounded-full border-4 border-[#F8D6E9] text-white inline-flex items-center justify-center shadow" style={{ backgroundColor: PINK }}>
-            <Icon name="qr_code_scanner" className="text-[28px]" />
-          </span>
-          <span className="mt-0.5 px-1.5 rounded-full text-white font-label text-[10px] whitespace-nowrap" style={{ backgroundColor: PINK }}>
-            Mã QR MoMo
-          </span>
-        </div>
-        <NavItem icon="receipt_long" label="Giao dịch" />
-        <NavItem icon="person" label="Tôi" />
-      </nav>
+      <MomoBottomNav />
 
       {showVoicePanel && (
         <>
